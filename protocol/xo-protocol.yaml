@@ -1,0 +1,4063 @@
+# xo wire protocol IDL (the source of truth).
+# Bootstrapped from 74xogot/Xogot/XpcApi by tools/extract_swift_api.py; edited by hand since.
+# tools/gen_protocol.py turns it into libxo/generated/ and docs/protocol-reference.md.
+#
+# Types: string, int, double, bool, bytes (base64), json (any value), list<T>, map<T>,
+# or a struct / enum name. `optional` fields are left out when unset. `required`
+# request fields are checked when the request is decoded. `phase` is the delivery
+# phase in docs/engineering-plan.md. `batch` is the batch capability: undo (the
+# effect is in the editor undo history), none (it cannot be rolled back) or
+# read_only. A method without `batch` cannot run inside a batch.
+version: 1
+errors:
+- {name: ParseError, code: -32700, doc: The frame is not valid JSON.}
+- {name: InvalidRequest, code: -32600, doc: The message is not a JSON-RPC request.}
+- {name: MethodNotFound, code: -32601, doc: Unknown method.}
+- {name: InvalidParams, code: -32602, doc: Missing or invalid parameters.}
+- {name: Internal, code: -32603, doc: Internal error.}
+- {name: Generic, code: 1000, doc: Swift XogotReply.error(String).}
+- {name: NotReady, code: 1001, doc: The editor is not ready; retry.}
+- {name: UnsupportedHeadless, code: 1002, doc: Not available in a headless editor.}
+- {name: NoGameSession, code: 1003, doc: No game is running.}
+- {name: AuthFailed, code: 1004, doc: The token is wrong.}
+- {name: Timeout, code: 1005, doc: The operation did not finish in time.}
+- {name: MissingDependency, code: 1006, doc: Swift XogotReply.missingDependencies.}
+enums:
+  BatchCapability:
+    source: XogotBatchApi.swift
+    values: [undo, none, read_only]
+  BatchRollbackScope:
+    source: XogotBatchApi.swift
+    values: [not_needed, disabled, full, partial, failed]
+  BatchStepStatus:
+    source: XogotBatchApi.swift
+    values: [validated, invalid, ok, failed, skipped, rolled_back, not_rolled_back]
+  EditorModeKind:
+    source: XogotApi.swift
+    values: [3d, 2d, gameplay, code, plugin]
+  EditorReadiness:
+    source: XogotApi.swift
+    values: [importing, playing, no_scene, ready]
+  EditorScreenshotSource:
+    source: XogotApi.swift
+    values: [auto, viewport, cinematic, game, viewport2d]
+  EvalMode:
+    source: XogotApi.swift
+    values: [expression, script]
+  ExportConfiguration:
+    source: XogotApi.swift
+    values: [debug, release]
+  ExportOutputKind:
+    source: XogotApi.swift
+    values: [project, apple-archive, macos-app, macos-disk-image, macos-archive, web-site, windows-archive, linux-archive,
+      android-apk, android-app-bundle, pack, zip, patch]
+  GameInputKind:
+    source: XogotApi.swift
+    values: [key, mouse_button, mouse_motion, joy_button, joy_axis, action]
+  InputMapEventType:
+    source: XogotInputMapApi.swift
+    values: [key, mouse_button, joy_button, joy_axis]
+  InputMapKeyMode:
+    source: XogotInputMapApi.swift
+    values: [keycode, physical, label]
+  SpriteFramesSheetOrder:
+    source: XogotApi.swift
+    values: [lr-tb, lr-bt, rl-tb, rl-bt, tb-lr, tb-rl, bt-lr, bt-rl]
+  TileMapPatternTransform:
+    source: XogotApi.swift
+    values: [rotate-90, rotate-180, rotate-270, flip-h, flip-v]
+  TileMapTerrainDrawType:
+    source: XogotApi.swift
+    values: [terrain, connect, path]
+  TileSetProxyLevel:
+    source: XogotApi.swift
+    values: [source, coords, alternative]
+structs:
+  AnimatedSpriteAssignFramesRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: resource_path, type: string, optional: true}
+    - {name: new, type: bool}
+    - {name: save_as, type: string, optional: true}
+    - {name: clear, type: bool}
+  AnimatedSpriteNodeRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+  AnimatedSpritePlayRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: animation, type: string, optional: true}
+    - {name: custom_speed, type: double, default: '1'}
+    - {name: from_end, type: bool}
+  AnimatedSpriteSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: animation, type: string, optional: true}
+    - {name: autoplay, type: string, optional: true}
+    - {name: clear_autoplay, type: bool}
+    - {name: frame, type: int, optional: true}
+    - {name: frame_progress, type: double, optional: true}
+    - {name: speed_scale, type: double, optional: true}
+  AnimatedSpriteStateResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: node_type, type: string}
+    - {name: resource_path, type: string, optional: true}
+    - {name: animation, type: string}
+    - {name: autoplay, type: string}
+    - {name: frame, type: int}
+    - {name: frame_progress, type: double}
+    - {name: speed_scale, type: double}
+    - {name: playing, type: bool}
+    - {name: playing_speed, type: double}
+  AnimationAutoplayRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, optional: true}
+  AnimationAutoplayResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: autoplay, type: string, optional: true}
+  AnimationCallSpec:
+    source: XogotApi.swift
+    fields:
+    - {name: time, type: double}
+    - {name: method, type: string}
+    - {name: args, type: list<string>}
+    custom_codec: true
+  AnimationCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: length, type: double, default: '1'}
+    - {name: loop, type: bool}
+    - {name: loop_mode, type: string, optional: true}
+    - {name: overwrite, type: bool, optional: true}
+  AnimationDeleteResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: animation, type: string}
+    - {name: deleted, type: bool}
+  AnimationDetailResult:
+    source: XogotApi.swift
+    fields:
+    - {name: entry, type: AnimationEntry}
+    - {name: step, type: double}
+    - {name: autoplay, type: bool}
+    - {name: tracks, type: list<AnimationTrackEntry>}
+  AnimationEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: animation, type: string}
+    - {name: length, type: double}
+    - {name: loop, type: bool}
+    - {name: track_count, type: int}
+    - {name: loop_mode, type: string, optional: true}
+  AnimationGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: include_keys, type: bool}
+  AnimationIssue:
+    source: XogotApi.swift
+    fields:
+    - {name: animation, type: string}
+    - {name: track_index, type: int}
+    - {name: path, type: string}
+    - {name: problem, type: string}
+  AnimationKeyAddRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: track_index, type: int}
+    - {name: time, type: double}
+    - {name: value, type: string, required: true}
+    - {name: transition, type: double, default: '1'}
+    - {name: reset, type: bool, optional: true}
+  AnimationKeyEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: index, type: int}
+    - {name: time, type: double}
+    - {name: value, type: string}
+    - {name: transition, type: double}
+  AnimationKeyResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: animation, type: string}
+    - {name: track_index, type: int}
+    - {name: key_index, type: int}
+    - {name: time, type: double}
+    - {name: conversions, type: list<string>, optional: true}
+    - {name: reset_tracks, type: list<string>, optional: true}
+  AnimationKeySpec:
+    source: XogotApi.swift
+    fields:
+    - {name: time, type: double}
+    - {name: value, type: string}
+    - {name: transition, type: double, default: '1'}
+    custom_codec: true
+  AnimationListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+  AnimationListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: autoplay, type: string, optional: true}
+    - {name: animations, type: list<AnimationEntry>}
+  AnimationMethodTrackRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: node_path, type: string, required: true}
+    - {name: calls, type: list<AnimationCallSpec>}
+  AnimationNameRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+  AnimationPlayerCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: parent_path, type: string, required: true}
+    - {name: player_name, type: string, required: true}
+  AnimationPlayerResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: player_name, type: string}
+  AnimationPresetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: preset, type: string, required: true}
+    - {name: target_path, type: string, required: true}
+    - {name: duration, type: double, default: '0.5'}
+    - {name: amount, type: string, optional: true}
+    - {name: loop_mode, type: string, optional: true}
+    - {name: overwrite, type: bool}
+  AnimationPreviewRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, optional: true}
+    - {name: action, type: string, required: true}
+  AnimationPreviewResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: playing, type: bool}
+    - {name: current_animation, type: string, optional: true}
+    - {name: position, type: double}
+  AnimationPropertyTrackRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: node_path, type: string, required: true}
+    - {name: property, type: string, required: true}
+    - {name: keys, type: list<AnimationKeySpec>}
+    - {name: interpolation, type: string, optional: true}
+    - {name: update_mode, type: string, optional: true}
+    - {name: reset, type: bool, optional: true}
+  AnimationTrackAddRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: track_type, type: string, required: true}
+    - {name: node_path, type: string, required: true}
+    - {name: property, type: string, optional: true}
+  AnimationTrackEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: index, type: int}
+    - {name: type, type: string}
+    - {name: path, type: string}
+    - {name: enabled, type: bool}
+    - {name: interpolation, type: string}
+    - {name: update_mode, type: string, optional: true}
+    - {name: key_count, type: int}
+    - {name: keys, type: list<AnimationKeyEntry>}
+  AnimationTrackResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: animation, type: string}
+    - {name: track_index, type: int}
+    - {name: track_type, type: string}
+    - {name: path, type: string}
+    - {name: conversions, type: list<string>, optional: true}
+    - {name: reset_tracks, type: list<string>, optional: true}
+  AnimationTweenRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, required: true}
+    - {name: steps, type: list<AnimationTweenStep>}
+    - {name: length, type: double, optional: true}
+    - {name: loop_mode, type: string, optional: true}
+    - {name: overwrite, type: bool}
+  AnimationTweenStep:
+    source: XogotApi.swift
+    fields:
+    - {name: node, type: string, swift: nodePath}
+    - {name: property, type: string}
+    - {name: from, type: string, optional: true}
+    - {name: to, type: string}
+    - {name: duration, type: double, default: '1'}
+    - {name: delay, type: double}
+    - {name: interpolation, type: string, optional: true}
+    custom_codec: true
+  AnimationValidateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string, required: true}
+    - {name: animation, type: string, optional: true}
+  AnimationValidateResult:
+    source: XogotApi.swift
+    fields:
+    - {name: player_path, type: string}
+    - {name: checked_animations, type: int}
+    - {name: issues, type: list<AnimationIssue>}
+  AudioCreateRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: parent_path, type: string, required: true}
+    - {name: name, type: string, required: true}
+    - {name: dimension, type: string, required: true}
+    - {name: stream_path, type: string, optional: true}
+    - {name: volume_db, type: double, optional: true}
+    - {name: pitch_scale, type: double, optional: true}
+    - {name: autoplay, type: bool}
+    - {name: bus, type: string, optional: true}
+    - {name: properties, type: map<string>}
+  AudioCreateResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node, type: WorkflowNodeResult}
+    - {name: stream_path, type: string, optional: true}
+    - {name: length, type: double, optional: true}
+  AudioListResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: streams, type: list<AudioStreamEntry>}
+  AudioPreviewRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: stream_path, type: string, optional: true}
+    - {name: node_path, type: string, optional: true}
+    - {name: action, type: string, required: true}
+  AudioPreviewResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: playing, type: bool}
+    - {name: stream_path, type: string, optional: true}
+    - {name: length, type: double, optional: true}
+  AudioStreamEntry:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string}
+    - {name: length, type: double, optional: true}
+  BatchRequest:
+    source: XogotBatchApi.swift
+    fields:
+    - {name: steps, type: list<BatchStep>}
+    - {name: rollback_on_failure, type: bool}
+    - {name: stop_on_failure, type: bool}
+    - {name: dry_run, type: bool}
+    - {name: strict, type: bool}
+  BatchLeftState:
+    source: XogotBatchApi.swift
+    fields:
+    - {name: current_scene, type: string, optional: true}
+    - {name: current_scene_unsaved, type: bool}
+    - {name: unsaved_scenes, type: list<string>}
+    - {name: scenes_opened, type: list<string>}
+    - {name: resume_index, type: int, optional: true}
+    - {name: next_step, type: string, optional: true}
+  BatchResult:
+    source: XogotBatchApi.swift
+    fields:
+    - {name: ok, type: bool}
+    - {name: dry_run, type: bool}
+    - {name: steps, type: list<BatchStepResult>}
+    - {name: executed_count, type: int}
+    - {name: failed_index, type: int, optional: true}
+    - {name: rolled_back, type: bool}
+    - {name: rollback_scope, type: BatchRollbackScope}
+    - {name: unrolled_steps, type: list<int>}
+    - {name: rollback_error, type: string, optional: true}
+    - {name: undo_before, type: BatchUndoPosition, optional: true}
+    - {name: undo_after, type: BatchUndoPosition, optional: true}
+    - {name: left_state, type: BatchLeftState, optional: true}
+  BatchStep:
+    source: XogotBatchApi.swift
+    fields:
+    - {name: request, type: json, doc: 'The step as {"method": name, "params": {...}}.'}
+    - {name: label, type: string, optional: true}
+    - {name: args, type: list<string>, optional: true}
+  BatchStepResult:
+    source: XogotBatchApi.swift
+    fields:
+    - {name: index, type: int}
+    - {name: label, type: string, optional: true}
+    - {name: args, type: list<string>, optional: true}
+    - {name: request_summary, type: string, doc: 'method(key=value, ...) made from the params.'}
+    - {name: capability, type: BatchCapability, optional: true}
+    - {name: status, type: BatchStepStatus}
+    - {name: validation, type: string, optional: true}
+    - {name: reply, type: json, optional: true, doc: 'The step result as {"kind": Swift reply case name, "result": {...}}.'}
+    - {name: error, type: string, optional: true}
+    - {name: undo_actions_committed, type: int}
+  BatchUndoPosition:
+    source: XogotBatchApi.swift
+    fields:
+    - {name: scene_history_id, type: int}
+    - {name: scene_action_index, type: int}
+    - {name: global_action_index, type: int}
+    - {name: merged_index, type: int}
+  CSGCreateRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: parent_path, type: string, required: true}
+    - {name: name, type: string, optional: true}
+    - {name: shape, type: string, required: true}
+    - {name: operation, type: string, optional: true}
+    - {name: properties, type: map<string>}
+  CSGOperationRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: operation, type: string, required: true}
+  CameraCreateRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: parent_path, type: string, required: true}
+    - {name: name, type: string, required: true}
+    - {name: dimension, type: string, required: true}
+    - {name: preset, type: string, optional: true}
+    - {name: make_current, type: bool}
+    - {name: properties, type: map<string>}
+  CameraEntry:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string}
+    - {name: current, type: bool}
+  CameraFollowRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: target_path, type: string, required: true}
+    - {name: smoothing, type: double, optional: true}
+  CameraListResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: cameras, type: list<CameraEntry>}
+  CameraSetRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: limits, type: list<double>, optional: true}
+    - {name: smoothing, type: double, optional: true}
+    - {name: drag_horizontal, type: list<double>, optional: true}
+    - {name: drag_vertical, type: list<double>, optional: true}
+    - {name: fov, type: double, optional: true}
+    - {name: near, type: double, optional: true}
+    - {name: far, type: double, optional: true}
+    - {name: projection, type: string, optional: true}
+    - {name: properties, type: map<string>}
+  ClassArgument:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: default_value, type: string, optional: true}
+  ClassConstant:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: value, type: string}
+    - {name: description, type: string, optional: true}
+  ClassEnum:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: declared_in, type: string}
+    - {name: values, type: list<ClassConstant>}
+  ClassInfoRequest:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: include_inherited, type: bool}
+    - {name: include_docs, type: bool}
+  ClassInfoResult:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: kind, type: string}
+    - {name: parent_class, type: string}
+    - {name: ancestors, type: list<string>}
+    - {name: can_instantiate, type: bool}
+    - {name: is_abstract, type: bool}
+    - {name: path, type: string, optional: true}
+    - {name: brief_description, type: string, optional: true}
+    - {name: description, type: string, optional: true}
+    - {name: properties, type: list<ClassProperty>}
+    - {name: methods, type: list<ClassMethod>}
+    - {name: signals, type: list<ClassSignal>}
+    - {name: enums, type: list<ClassEnum>}
+    - {name: constants, type: list<ClassConstant>}
+    - {name: inheritors, type: list<string>}
+  ClassMethod:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: args, type: list<ClassArgument>}
+    - {name: return_type, type: string}
+    - {name: qualifiers, type: list<string>}
+    - {name: declared_in, type: string}
+    - {name: description, type: string, optional: true}
+  ClassProperty:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: default_value, type: string, optional: true}
+    - {name: declared_in, type: string}
+    - {name: description, type: string, optional: true}
+  ClassSignal:
+    source: XogotClassApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: args, type: list<ClassArgument>}
+    - {name: declared_in, type: string}
+    - {name: description, type: string, optional: true}
+  ControlLayout:
+    source: XogotApi.swift
+    fields:
+    - {name: rect, type: list<double>}
+    - {name: global_rect, type: list<double>}
+    - {name: custom_minimum_size, type: list<double>}
+    - {name: combined_minimum_size, type: list<double>}
+    - {name: anchors, type: list<double>}
+    - {name: offsets, type: list<double>}
+    - {name: size_flags, type: list<int>}
+    - {name: container_managed, type: bool}
+  CurveSetRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string, optional: true}
+    - {name: type, type: string, optional: true}
+    - {name: points, type: list<list<double>>}
+    - {name: slot, type: ResourceSlot, optional: true}
+  DebugBreakpointEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: script_path, type: string}
+    - {name: line, type: int}
+    - {name: enabled, type: bool}
+  DebugBreakpointListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: breakpoints, type: list<DebugBreakpointEntry>}
+  DebugBreakpointRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: script_path, type: string, required: true}
+    - {name: line, type: int}
+    - {name: enabled, type: bool}
+  DebugBreakpointResult:
+    source: XogotApi.swift
+    fields:
+    - {name: breakpoint, type: DebugBreakpointEntry}
+  DebugCommandResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session, type: DebugSessionInfo}
+    - {name: command, type: string}
+    - {name: accepted, type: bool}
+    - {name: evaluation, type: DebugVariableEntry, optional: true, doc: 'xo only. `debug eval` waits for the value and
+        returns it here. Swift shows it only in `debug frame vars`.'}
+  DebugConsoleClearRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: errors_only, type: bool}
+    - {name: automation, type: bool}
+  DebugConsoleClearResult:
+    source: XogotApi.swift
+    fields:
+    - {name: removed, type: int}
+  DebugConsoleEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: date, type: double}
+    - {name: kind, type: string}
+    - {name: message, type: string}
+    - {name: location, type: DebugScriptLocation, optional: true}
+    - {name: is_warning, type: bool}
+    - {name: index, type: int, optional: true}
+    - {name: source, type: string, optional: true}
+    - {name: frames, type: list<DebugScriptLocation>, optional: true}
+    - {name: count, type: int, optional: true}
+    - {name: last_date, type: double, optional: true}
+  DebugConsoleRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: limit, type: int}
+    - {name: since, type: int, optional: true}
+    - {name: source, type: string, optional: true}
+    - {name: details, type: bool, optional: true}
+    - {name: previous_run, type: bool, optional: true}
+  DebugConsoleResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: entries, type: list<DebugConsoleEntry>}
+    - {name: cursor, type: int, optional: true}
+    - {name: total, type: int, optional: true}
+  DebugErrorsResult:
+    source: XogotApi.swift
+    fields:
+    - {name: errors, type: list<DebugConsoleEntry>}
+    - {name: warnings, type: list<DebugConsoleEntry>}
+    - {name: total_errors, type: int, optional: true}
+    - {name: total_warnings, type: int, optional: true}
+    - {name: omitted_groups, type: int, optional: true}
+  DebugEvalRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: expression, type: string, required: true}
+  DebugFrameVarsRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: thread_id, type: int, optional: true}
+    - {name: frame, type: int, optional: true}
+  DebugFrameVarsResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string}
+    - {name: thread_id, type: int, optional: true}
+    - {name: frame, type: int, optional: true}
+    - {name: variables, type: list<DebugVariableEntry>}
+  DebugRunRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: scene, type: string, optional: true}
+    - {name: destination, type: string, optional: true}
+    - {name: name, type: string, optional: true}
+  DebugRunResult:
+    source: XogotApi.swift
+    fields:
+    - {name: scene_path, type: string}
+    - {name: destination, type: ProjectDestinationInfo}
+    - {name: is_playing, type: bool}
+    - {name: session, type: DebugSessionInfo, optional: true}
+  DebugScriptLocation:
+    source: XogotApi.swift
+    fields:
+    - {name: file, type: string}
+    - {name: function, type: string}
+    - {name: line, type: int}
+  DebugSessionInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string}
+    - {name: debugger_id, type: int}
+    - {name: pid, type: int}
+    - {name: name, type: string, optional: true}
+    - {name: scene_path, type: string, optional: true}
+    - {name: destination, type: ProjectDestinationInfo, optional: true}
+    - {name: state, type: string}
+    - {name: paused, type: bool}
+    - {name: active, type: bool}
+    - {name: thread_count, type: int}
+    - {name: current_thread_id, type: int, optional: true}
+    - {name: current_frame, type: DebugScriptLocation, optional: true}
+  DebugSessionListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: sessions, type: list<DebugSessionInfo>}
+  DebugSessionTargetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+  DebugStackFrameEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: frame, type: int}
+    - {name: location, type: DebugScriptLocation}
+  DebugStackRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: thread_id, type: int, optional: true}
+  DebugStackResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string}
+    - {name: thread_id, type: int, optional: true}
+    - {name: threads, type: list<DebugThreadEntry>}
+    - {name: frames, type: list<DebugStackFrameEntry>}
+  DebugThreadEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: id, type: int}
+    - {name: name, type: string}
+    - {name: error, type: string}
+    - {name: can_debug, type: bool}
+    - {name: has_stack_dump, type: bool}
+  DebugVariableEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: value, type: string}
+    - {name: kind, type: string}
+    - {name: displayName, type: string, optional: true}
+    - {name: displayValue, type: string, optional: true}
+    - {name: path, type: string, optional: true}
+    - {name: depth, type: int, optional: true}
+    - {name: expandable, type: bool, optional: true}
+  EditorHistoryRequest:
+    source: XogotModelerApi.swift
+    fields:
+    - {name: count, type: int}
+  EditorHistoryResult:
+    source: XogotModelerApi.swift
+    fields:
+    - {name: direction, type: string}
+    - {name: count, type: int}
+    - {name: undo_version, type: int}
+    - {name: action_name, type: string, optional: true}
+    - {name: message, type: string, optional: true}
+  EditorModeResult:
+    source: XogotApi.swift
+    fields:
+    - {name: mode, type: string}
+    - {name: kind, type: EditorModeKind}
+    - {name: plugin_name, type: string, optional: true}
+    - {name: available_plugins, type: list<string>}
+  EditorModeSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: mode, type: string, required: true}
+  EditorQuitRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: save, type: bool}
+    - {name: discard, type: bool}
+  EditorQuitResult:
+    source: XogotApi.swift
+    fields:
+    - {name: saved, type: bool}
+    - {name: quitting, type: bool}
+  EditorScreenshotRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: source, type: EditorScreenshotSource}
+    - {name: max_resolution, type: int}
+    - {name: include_image, type: bool}
+    - {name: view_target, type: string, required: true}
+    - {name: coverage, type: bool}
+    - {name: elevation, type: double, optional: true}
+    - {name: azimuth, type: double, optional: true}
+    - {name: fov, type: double, optional: true}
+    - {name: allow_stale, type: bool, optional: true}
+    - {name: session_id, type: string, optional: true}
+    - {name: timeout_ms, type: int, optional: true}
+  EditorDialog:
+    source: XogotApi.swift
+    fields:
+    - {name: id, type: string}
+    - {name: kind, type: string}
+    - {name: title, type: string}
+    - {name: message, type: string}
+    - {name: choices, type: list<string>}
+    - {name: needs_decision, type: bool}
+    - {name: items, type: list<ExternalChangeItem>, optional: true}
+    - {name: opened_at, type: double, optional: true}
+  EditorDialogCloseRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: id, type: string, required: true}
+    - {name: choice, type: string, optional: true}
+    - {name: paths, type: list<string>, optional: true}
+    - {name: expected_md5, type: map<string>, optional: true}
+  EditorDialogCloseResult:
+    source: XogotApi.swift
+    fields:
+    - {name: id, type: string}
+    - {name: choice, type: string}
+    - {name: resolved, type: list<string>, optional: true}
+  ExternalChangeItem:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: kind, type: string}
+    - {name: has_unsaved_edits, type: bool}
+    - {name: disk_md5, type: string}
+  EditorScreenshotResult:
+    source: XogotApi.swift
+    fields:
+    - {name: source, type: EditorScreenshotSource}
+    - {name: coverage, type: bool}
+    - {name: capture_origin, type: string, optional: true}
+    - {name: warnings, type: list<string>, optional: true}
+    - {name: view_target, type: string}
+    - {name: view_target_count, type: int}
+    - {name: view_target_not_found, type: list<string>}
+    - {name: camera_path, type: string, optional: true}
+    - {name: aabb_center, type: list<double>, optional: true}
+    - {name: aabb_size, type: list<double>, optional: true}
+    - {name: aabb_longest_ground_axis, type: string, optional: true}
+    - {name: shots, type: list<EditorScreenshotShot>}
+    - {name: stale, type: bool, optional: true}
+    - {name: stale_age_ms, type: int, optional: true}
+    - {name: paused, type: bool, optional: true}
+  EditorScreenshotShot:
+    source: XogotApi.swift
+    fields:
+    - {name: label, type: string, optional: true}
+    - {name: width, type: int}
+    - {name: height, type: int}
+    - {name: original_width, type: int}
+    - {name: original_height, type: int}
+    - {name: format, type: string}
+    - {name: image_data, type: bytes, optional: true}
+    - {name: elevation, type: double, optional: true}
+    - {name: azimuth, type: double, optional: true}
+    - {name: fov, type: double, optional: true}
+    - {name: ortho, type: bool, optional: true}
+  EditorSelectionResult:
+    source: XogotApi.swift
+    fields:
+    - {name: paths, type: list<string>}
+  EditorSelectionSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: paths, type: list<string>}
+  EditorState:
+    source: XogotApi.swift
+    fields:
+    - {name: godot_version, type: string}
+    - {name: extension_version, type: string}
+    - {name: project_name, type: string}
+    - {name: current_scene, type: string}
+    - {name: current_scene_unsaved, type: bool}
+    - {name: is_playing, type: bool}
+    - {name: game_capture_ready, type: bool}
+    - {name: readiness, type: EditorReadiness}
+    - {name: mode, type: string, optional: true}
+    - {name: game_automation, type: string, optional: true}
+    - {name: new_errors_since_last_request, type: int, optional: true}
+    - {name: dialogs, type: list<EditorDialog>, optional: true}
+  EnvironmentCreateRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string, optional: true}
+    - {name: preset, type: string, required: true}
+    - {name: sky, type: bool}
+    - {name: slot, type: ResourceSlot, optional: true}
+    - {name: overwrite, type: bool, optional: true}
+    - {name: properties, type: map<string>, optional: true}
+    - {name: sky_properties, type: map<string>, optional: true}
+  EvalRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: mode, type: EvalMode}
+    - {name: code, type: string, required: true}
+    - {name: timeout_ms, type: int, optional: true}
+  EvalResult:
+    source: XogotApi.swift
+    fields:
+    - {name: mode, type: EvalMode}
+    - {name: result, type: string, optional: true}
+    - {name: result_type, type: string, optional: true}
+    - {name: output, type: list<string>}
+    - {name: output_capture, type: string, optional: true, doc: '"unavailable" when the engine cannot capture print output
+        (Godot 4.4).'}
+  ExportCancelResult:
+    source: XogotApi.swift
+    fields:
+    - {name: canceled, type: bool}
+    - {name: task_name, type: string, optional: true}
+  ExportEffectiveFeatures:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: saved_effective_features, type: list<string>}
+    - {name: export_only_features, type: list<string>}
+  ExportEffectiveFeaturesRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: configuration, type: ExportConfiguration}
+    - {name: transient_features, type: list<string>}
+  ExportExecuteRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: configuration, type: ExportConfiguration}
+    - {name: output_kind, type: ExportOutputKind}
+    - {name: output_path, type: string, required: true}
+    - {name: base_packs, type: list<string>}
+    - {name: debug_flags, type: int}
+  ExportExecutionResult:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: configuration, type: ExportConfiguration}
+    - {name: output_kind, type: ExportOutputKind}
+    - {name: error_code, type: int}
+    - {name: succeeded, type: bool}
+    - {name: missing_templates, type: bool}
+    - {name: unsupported_capability, type: string, optional: true}
+    - {name: output_path, type: string, optional: true}
+    - {name: messages, type: list<ExportMessage>}
+    - {name: template_resolution, type: PackageExportTemplateResolution, optional: true}
+  ExportInfoResult:
+    source: XogotApi.swift
+    fields:
+    - {name: available, type: bool}
+    - {name: api_version, type: int, optional: true}
+    - {name: runnable_storage, type: string, optional: true}
+    - {name: can_suppress_export_notifications, type: bool}
+    - {name: filtered_export_cache, type: string, optional: true}
+    - {name: patch_base_extensions, type: list<string>}
+    - {name: has_apple_camera_module, type: bool}
+    - {name: has_engine_template_range_download, type: bool}
+    - {name: common_preset_settings_api, type: int, optional: true}
+    - {name: template_engine_version, type: string, optional: true}
+    - {name: templates_directory, type: string, optional: true}
+  ExportMessage:
+    source: XogotApi.swift
+    fields:
+    - {name: severity, type: int}
+    - {name: category, type: string}
+    - {name: text, type: string}
+  ExportMutationResult:
+    source: XogotApi.swift
+    fields:
+    - {name: action, type: string}
+    - {name: error_code, type: int}
+    - {name: preset, type: ExportPresetInfo, optional: true}
+    - {name: warning, type: string, optional: true}
+  ExportOptionInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: value, type: string}
+    - {name: value_type, type: string}
+    - {name: hint, type: int}
+    - {name: hint_string, type: string}
+    - {name: visible, type: bool}
+    - {name: required, type: bool}
+    - {name: warning, type: string}
+  ExportPlatformInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: operating_system_name, type: string}
+    - {name: run_option_count, type: int}
+    - {name: runnable_preset_name, type: string, optional: true}
+  ExportPresetAddRequest:
+    source: xoplat
+    doc: 'Swift sends the platform name as the bare associated value; JSON-RPC params must be an object.'
+    fields:
+    - {name: platform_name, type: string, required: true}
+  ExportPresetCommonSettings:
+    source: XogotApi.swift
+    fields:
+    - {name: schema_version, type: int}
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: resources, type: ExportPresetResourceSettings}
+    - {name: patching, type: ExportPresetPatchingSettings}
+    - {name: features, type: ExportPresetFeatureSettings}
+    - {name: encryption, type: ExportPresetEncryptionSettings}
+    - {name: scripts, type: ExportPresetScriptSettings}
+  ExportPresetEncryptionSettings:
+    source: XogotApi.swift
+    fields:
+    - {name: encrypt_pck, type: bool}
+    - {name: encrypt_directory, type: bool}
+    - {name: include_filter, type: string}
+    - {name: exclude_filter, type: string}
+    - {name: seed, type: string}
+    - {name: key_state, type: string}
+  ExportPresetFeatureSettings:
+    source: XogotApi.swift
+    fields:
+    - {name: custom_features, type: string}
+  ExportPresetIdentity:
+    source: XogotApi.swift
+    fields:
+    - {name: platform_name, type: string}
+    - {name: preset_name, type: string}
+  ExportPresetInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: index, type: int}
+    - {name: export_path, type: string}
+    - {name: runnable, type: bool}
+    - {name: dedicated_server, type: bool}
+    - {name: custom_features, type: string}
+  ExportPresetMetadataRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: name, type: string, optional: true}
+    - {name: export_path, type: string, optional: true}
+    - {name: dedicated_server, type: bool, optional: true}
+    - {name: custom_features, type: string, optional: true}
+    - {name: export_filter, type: int, optional: true}
+    - {name: include_filter, type: string, optional: true}
+    - {name: exclude_filter, type: string, optional: true}
+  ExportPresetOptionSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: key, type: string, required: true}
+    - {name: value, type: string, required: true}
+  ExportPresetPatchingSettings:
+    source: XogotApi.swift
+    fields:
+    - {name: base_packs, type: list<string>}
+    - {name: delta_enabled, type: bool}
+    - {name: delta_zstd_level, type: int}
+    - {name: delta_min_reduction, type: double}
+    - {name: delta_include_filter, type: string}
+    - {name: delta_exclude_filter, type: string}
+  ExportPresetResourceSettings:
+    source: XogotApi.swift
+    fields:
+    - {name: export_mode, type: string}
+    - {name: raw_export_mode, type: int}
+    - {name: dedicated_server, type: bool}
+    - {name: selected_files, type: list<string>}
+    - {name: customized_files, type: map<string>}
+    - {name: include_filter, type: string}
+    - {name: exclude_filter, type: string}
+  ExportPresetScriptSettings:
+    source: XogotApi.swift
+    fields:
+    - {name: export_mode, type: string}
+    - {name: raw_export_mode, type: int}
+  ExportProgressInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: label, type: string}
+    - {name: status, type: string}
+    - {name: completed_steps, type: int}
+    - {name: total_steps, type: int}
+    - {name: cancelable, type: bool}
+    - {name: canceled, type: bool}
+  ExportRunOptionInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: index, type: int}
+    - {name: label, type: string}
+    - {name: tooltip, type: string}
+    - {name: architecture, type: string}
+    - {name: runnable, type: bool}
+  ExportRunRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: device_index, type: int}
+  ExportRunResult:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: device_index, type: int}
+    - {name: error_code, type: int}
+    - {name: succeeded, type: bool}
+    - {name: missing_templates, type: bool}
+    - {name: unsupported_capability, type: string, optional: true}
+    - {name: messages, type: list<ExportMessage>}
+  ExportRunnableSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: platform_name, type: string, required: true}
+    - {name: preset_name, type: string, optional: true}
+  ExportValidationRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: configuration, type: ExportConfiguration}
+  ExportValidationResult:
+    source: XogotApi.swift
+    fields:
+    - {name: identity, type: ExportPresetIdentity}
+    - {name: configuration, type: ExportConfiguration}
+    - {name: valid, type: bool}
+    - {name: error_code, type: int}
+    - {name: explanation, type: string}
+    - {name: missing_templates, type: bool}
+    - {name: messages, type: list<ExportMessage>}
+    - {name: template_resolution, type: PackageExportTemplateResolution, optional: true}
+  FileEditRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: edits, type: list<FileTextEdit>}
+  FileEditResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: resolved_path, type: string}
+    - {name: edits_applied, type: int}
+  FileGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: godot_path, type: string, required: true}
+    - {name: local_path, type: string, required: true}
+    - {name: inline, type: bool, doc: 'xoplat: return the bytes in `content` and do not write `local_path` (for --connect
+        over TCP, where `local_path` is on the client machine).'}
+  FileReadRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: offset, type: int}
+    - {name: limit, type: int, optional: true}
+  FileReadResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: resolved_path, type: string}
+    - {name: offset, type: int}
+    - {name: limit, type: int, optional: true}
+    - {name: total_lines, type: int}
+    - {name: returned_lines, type: int}
+    - {name: content, type: string}
+  FileReimportEntry:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: status, type: string}
+    - {name: type, type: string, optional: true}
+  FileReimportRequest:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: paths, type: list<string>}
+  FileReimportResult:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: entries, type: list<FileReimportEntry>}
+    - {name: requested, type: int}
+  FileSaveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  FileSaveResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: resolved_path, type: string}
+  FileScanRequest:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: wait, type: bool}
+    - {name: timeout_ms, type: int, optional: true}
+    - {name: paths, type: list<string>, optional: true}
+  FileScanResult:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: scanning, type: bool}
+    - {name: duration_ms, type: int}
+    - {name: script_classes_added, type: list<string>}
+    - {name: script_classes_removed, type: list<string>}
+    - {name: importing, type: bool, optional: true}
+    - {name: pending, type: list<string>, optional: true}
+  FileSearchEntry:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string, optional: true}
+    - {name: size, type: int}
+  FileSearchRequest:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: name, type: string, optional: true}
+    - {name: type, type: string, optional: true}
+    - {name: path, type: string, optional: true}
+    - {name: extensions, type: list<string>}
+    - {name: limit, type: int}
+  FileSearchResult:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: files, type: list<FileSearchEntry>}
+    - {name: truncated, type: bool}
+  FileSendRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: local_path, type: string, required: true}
+    - {name: godot_path, type: string, required: true}
+    - {name: content, type: bytes, optional: true, doc: 'xoplat: the file bytes. When present, the editor writes them
+        and does not read `local_path` (the path is only reported back).'}
+  FileTextEdit:
+    source: XogotApi.swift
+    fields:
+    - {name: old_text, type: string}
+    - {name: new_text, type: string}
+  FileTransferResult:
+    source: XogotApi.swift
+    fields:
+    - {name: godot_path, type: string}
+    - {name: local_path, type: string}
+    - {name: byte_count, type: int}
+    - {name: content, type: bytes, optional: true, doc: 'xoplat: the file bytes of an `inline` fileGet.'}
+  GameActionState:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: pressed, type: bool}
+    - {name: strength, type: double}
+  GameActionsRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: all, type: bool}
+  GameActionsResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: actions, type: list<GameActionState>}
+  GameConsoleRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: limit, type: int}
+  GameControlEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: class, type: string, swift: className}
+    - {name: text, type: string, optional: true}
+    - {name: visible, type: bool}
+    - {name: disabled, type: bool}
+    - {name: rect, type: GameRect}
+    - {name: center, type: GamePoint}
+    - {name: mouse_filter, type: string}
+    - {name: has_focus, type: bool}
+  GameEvalRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: mode, type: EvalMode}
+    - {name: code, type: string, required: true}
+  GameEvalResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: mode, type: EvalMode}
+    - {name: result, type: string, optional: true}
+    - {name: result_type, type: string, optional: true}
+    - {name: awaited, type: bool}
+    - {name: duration_ms, type: int}
+    - {name: output, type: list<string>}
+    - {name: errors, type: list<string>}
+  GameInputEvent:
+    source: XogotApi.swift
+    fields:
+    - {name: frame, type: int, default: '0'}
+    - {name: kind, type: GameInputKind}
+    - {name: pressed, type: bool, optional: true}
+    - {name: tap, type: bool, default: 'false'}
+    - {name: key, type: string, optional: true}
+    - {name: modifiers, type: list<string>, default: '[]'}
+    - {name: button, type: string, optional: true}
+    - {name: x, type: double, optional: true}
+    - {name: y, type: double, optional: true}
+    - {name: rel_x, type: double, optional: true}
+    - {name: rel_y, type: double, optional: true}
+    - {name: device, type: int, optional: true}
+    - {name: joy_button, type: int, optional: true}
+    - {name: axis, type: int, optional: true}
+    - {name: value, type: double, optional: true}
+    - {name: action, type: string, optional: true}
+    - {name: strength, type: double, optional: true}
+    - {name: double_click, type: bool, default: 'false'}
+    custom_codec: true
+  GameInputRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: events, type: list<GameInputEvent>}
+    - {name: wait_frames, type: int}
+  GameInputResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: delivered, type: int}
+    - {name: start_frame, type: int}
+    - {name: end_frame, type: int}
+    - {name: warnings, type: list<string>}
+  GameNodeEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: name, type: string}
+    - {name: class, type: string, swift: className}
+    - {name: script, type: string, optional: true}
+    - {name: depth, type: int}
+    - {name: child_count, type: int}
+    - {name: instance_id, type: int}
+    - {name: scene_file, type: string, optional: true}
+    - {name: visible, type: bool, optional: true}
+  GameNodeRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: path, type: string, required: true}
+    - {name: props, type: bool}
+  GameNodeResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: node, type: GameNodeEntry}
+    - {name: groups, type: list<string>}
+    - {name: properties, type: list<GamePropertyEntry>}
+  GamePerfEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: value, type: double}
+  GamePerfRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: monitors, type: list<string>}
+    - {name: editor, type: bool}
+  GamePerfResult:
+    source: XogotApi.swift
+    fields:
+    - {name: source, type: string}
+    - {name: session_id, type: string, optional: true}
+    - {name: frame, type: int}
+    - {name: monitors, type: list<GamePerfEntry>}
+    - {name: unknown, type: list<string>}
+  GamePoint:
+    source: XogotApi.swift
+    fields:
+    - {name: x, type: double}
+    - {name: y, type: double}
+  GamePropertyEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: value, type: string}
+  GameRect:
+    source: XogotApi.swift
+    fields:
+    - {name: x, type: double}
+    - {name: y, type: double}
+    - {name: w, type: double}
+    - {name: h, type: double}
+  GameStatusResult:
+    source: XogotApi.swift
+    fields:
+    - {name: state, type: string}
+    - {name: session_id, type: string, optional: true}
+    - {name: pid, type: int}
+    - {name: launch_mode, type: string}
+    - {name: frame, type: int, optional: true}
+    - {name: paused, type: bool}
+    - {name: helper_protocol, type: int, optional: true}
+    - {name: message, type: string, optional: true}
+  GameTargetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: timeout_ms, type: int, optional: true}
+  GameTreeRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: root, type: string, optional: true}
+    - {name: depth, type: int}
+  GameTreeResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: root, type: string}
+    - {name: truncated, type: bool}
+    - {name: nodes, type: list<GameNodeEntry>}
+  GameUIListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: root, type: string, optional: true}
+    - {name: include_hidden, type: bool}
+    - {name: include_disabled, type: bool}
+  GameUIListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: session_id, type: string, optional: true}
+    - {name: controls, type: list<GameControlEntry>}
+  GradientStop:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: offset, type: double}
+    - {name: color, type: string}
+  GameFrameRequest:
+    source: XogotGameFrameApi.swift
+    fields:
+    - {name: target, type: GameTargetRequest}
+    - {name: action, type: string, required: true}
+  GameFrameResult:
+    source: XogotGameFrameApi.swift
+    fields:
+    - {name: action, type: string}
+    - {name: session_id, type: string, optional: true}
+    - {name: changed, type: bool}
+    - {name: verified, type: bool}
+    - {name: suspended_before, type: bool}
+    - {name: suspended_after, type: bool}
+    - {name: ticks_before, type: int}
+    - {name: ticks_after, type: int}
+    - {name: ticks_advanced, type: int}
+    - {name: message, type: string, optional: true}
+  GradientTextureRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string, optional: true}
+    - {name: stops, type: list<GradientStop>}
+    - {name: width, type: int, default: '64'}
+    - {name: height, type: int, default: '64'}
+    - {name: fill, type: string, optional: true}
+    - {name: slot, type: ResourceSlot, optional: true}
+    - {name: overwrite, type: bool, optional: true}
+  GridMapCellEntry:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: x, type: int}
+    - {name: y, type: int}
+    - {name: z, type: int}
+    - {name: item, type: int}
+    - {name: item_name, type: string, optional: true}
+    - {name: orientation, type: int}
+  GridMapCellRequest:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string, required: true}
+    - {name: cell, type: GridMapCoord}
+  GridMapCellResult:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string}
+    - {name: cell, type: GridMapCellEntry}
+  GridMapCellSetRequest:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string, required: true}
+    - {name: cell, type: GridMapCoord}
+    - {name: item, type: string, optional: true}
+    - {name: orientation, type: int, optional: true}
+  GridMapCellsResult:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string}
+    - {name: changed, type: int}
+    - {name: cells, type: list<GridMapCellEntry>}
+    - {name: truncated, type: bool}
+  GridMapCoord:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: x, type: int}
+    - {name: y, type: int}
+    - {name: z, type: int}
+  GridMapFillRequest:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string, required: true}
+    - {name: from, type: GridMapCoord}
+    - {name: to, type: GridMapCoord}
+    - {name: item, type: string, optional: true}
+    - {name: orientation, type: int, optional: true}
+  GridMapLibraryItem:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: id, type: int}
+    - {name: name, type: string}
+    - {name: mesh, type: string, optional: true}
+    - {name: shape_count, type: int}
+    - {name: has_navigation_mesh, type: bool}
+  GridMapLibraryResult:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string}
+    - {name: library_path, type: string, optional: true}
+    - {name: cell_size, type: list<double>}
+    - {name: items, type: list<GridMapLibraryItem>}
+  GridMapOrientRequest:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string, required: true}
+    - {name: from, type: GridMapCoord}
+    - {name: to, type: GridMapCoord, optional: true}
+    - {name: orientation, type: int, optional: true}
+    - {name: basis, type: string, optional: true}
+  GridMapPathRequest:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string, required: true}
+  GridMapUsedRequest:
+    source: XogotGridMapApi.swift
+    fields:
+    - {name: grid_map_path, type: string, required: true}
+    - {name: item, type: string, optional: true}
+    - {name: limit, type: int}
+  HelloRequest:
+    doc: First message on every connection.
+    fields:
+    - {name: token, type: string, required: true}
+    - {name: client, type: string, optional: true}
+    - {name: protocol_version, type: int, optional: true}
+  InputMapAction:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: deadzone, type: double}
+    - {name: builtin, type: bool}
+    - {name: events, type: list<InputMapEvent>}
+  InputMapActionAddRequest:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: deadzone, type: double, optional: true}
+    - {name: ensure, type: bool}
+  InputMapActionNameRequest:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+  InputMapActionRenameRequest:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: new_name, type: string, required: true}
+  InputMapActionResult:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: action, type: InputMapAction}
+    - {name: changed, type: bool}
+  InputMapBindRequest:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: event, type: InputMapEvent}
+    - {name: ensure, type: bool}
+  InputMapDeadzoneRequest:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: deadzone, type: double}
+  InputMapEvent:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: type, type: InputMapEventType}
+    - {name: key, type: string, optional: true}
+    - {name: key_mode, type: InputMapKeyMode, optional: true}
+    - {name: modifiers, type: list<string>, default: '[]'}
+    - {name: button, type: string, optional: true}
+    - {name: joy_button, type: int, optional: true}
+    - {name: axis, type: int, optional: true}
+    - {name: axis_value, type: double, optional: true}
+    - {name: device, type: int, default: '-1'}
+    - {name: description, type: string, optional: true}
+  InputMapListRequest:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: include_builtin, type: bool}
+  InputMapListResult:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: actions, type: list<InputMapAction>}
+  InputMapRemoveResult:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: removed, type: bool}
+  InputMapUnbindRequest:
+    source: XogotInputMapApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: event, type: InputMapEvent, optional: true}
+    - {name: index, type: int, optional: true}
+    - {name: all, type: bool}
+  InstanceInfo:
+    doc: Reply to hello, ping, info and activate. It replaces XogotInstanceInfo; the Swift keys are kept where one exists.
+    fields:
+    - {name: name, type: string}
+    - {name: processIdentifier, type: int}
+    - {name: launchKind, type: string}
+    - {name: launchTarget, type: string, optional: true}
+    - {name: projectPath, type: string, optional: true}
+    - {name: application_path, type: string, optional: true}
+    - {name: godot_version, type: string, optional: true}
+    - {name: extension_version, type: string, optional: true}
+    - {name: protocol_version, type: int, optional: true}
+    - {name: headless, type: bool}
+    - {name: endpoint, type: string, optional: true}
+    - {name: started_at, type: string, optional: true}
+    - {name: capabilities, type: list<string>, optional: true}
+    - {name: topics, type: list<string>, optional: true, doc: The notification topics that `subscribe` accepts.}
+    - {name: features, type: list<string>, optional: true, doc: 'Request fields that an older extension ignores. "file_inline": fileSend reads `content` and fileGet reads `inline`.'}
+  MaterialAssignRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: material_path, type: string, optional: true}
+    - {name: slot, type: string, required: true}
+    - {name: clear, type: bool}
+  MaterialCreateRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: kind, type: string, required: true}
+    - {name: shader_path, type: string, optional: true}
+    - {name: preset, type: string, optional: true}
+    - {name: properties, type: map<string>}
+    - {name: uniforms, type: map<string>}
+  MaterialInfoResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string}
+    - {name: shader_path, type: string, optional: true}
+    - {name: properties, type: list<ResourceLoadProperty>}
+    - {name: uniforms, type: list<ResourceLoadProperty>}
+  NodeArrayAppendRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: property_name, type: string, required: true}
+    - {name: value, type: string, required: true}
+  NodeArrayRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: property_name, type: string, required: true}
+    - {name: value, type: string, optional: true}
+    - {name: index, type: int, optional: true}
+  NodeCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: type, type: string, optional: true}
+    - {name: scene_type, type: string, optional: true}
+  NodeCreateResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: scene_file_path, type: string, optional: true}
+  NodeDeleteRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  NodeDeleteResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+  NodeDuplicateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: source_path, type: string, required: true}
+    - {name: target_path, type: string, required: true}
+  NavigationBakeRequest:
+    source: XogotNavigationApi.swift
+    fields:
+    - {name: region_path, type: string, required: true}
+  NavigationBakeResult:
+    source: XogotNavigationApi.swift
+    fields:
+    - {name: region_path, type: string}
+    - {name: region_type, type: string}
+    - {name: mesh_type, type: string}
+    - {name: vertex_count, type: int}
+    - {name: polygon_count, type: int}
+    - {name: warnings, type: list<string>}
+    - {name: undoable, type: bool}
+  NavigationPathRequest:
+    source: XogotNavigationApi.swift
+    fields:
+    - {name: from, type: list<double>}
+    - {name: to, type: list<double>}
+    - {name: region_path, type: string, optional: true}
+    - {name: optimize, type: bool, default: 'true'}
+    - {name: navigation_layers, type: int, optional: true}
+  NavigationPathResult:
+    source: XogotNavigationApi.swift
+    fields:
+    - {name: dimension, type: string}
+    - {name: map, type: string}
+    - {name: points, type: list<list<double>>}
+    - {name: point_count, type: int}
+    - {name: length, type: double}
+    - {name: warnings, type: list<string>}
+  GeneratedCollider:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: mesh_path, type: string}
+    - {name: body_path, type: string}
+    - {name: body_type, type: string}
+    - {name: shape, type: string}
+    - {name: shape_type, type: string}
+    - {name: status, type: string}
+  NodeFitShapeRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: source_path, type: string, optional: true}
+    - {name: padding, type: double}
+    - {name: shape_type, type: string, optional: true}
+  NodeFitShapeResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: shape_type, type: string}
+    - {name: size, type: list<double>}
+    - {name: position, type: list<double>}
+    - {name: sources, type: list<string>}
+    - {name: warnings, type: list<string>}
+    - {name: dimensions, type: map<double>, optional: true}
+    - {name: shape_created, type: bool, optional: true}
+  NodeGenerateCollisionRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: body, type: string, optional: true}
+    - {name: shape, type: string, optional: true}
+    - {name: recursive, type: bool}
+    - {name: refresh, type: bool}
+  NodeGenerateCollisionResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: colliders, type: list<GeneratedCollider>}
+    - {name: warnings, type: list<string>}
+    - {name: undoable, type: bool}
+  NodeGetPropertiesRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: properties, type: list<string>, optional: true}
+  NodeGetPropertiesResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: properties, type: list<NodePropertyValue>}
+  NodeGroupsResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: groups, type: list<string>}
+  NodeGroupsSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: groups, type: list<string>}
+  NodeMoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: new_path, type: string, optional: true}
+    - {name: index, type: int, optional: true}
+  NodePropertyInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: class_name, type: string}
+    - {name: hint, type: string}
+    - {name: hint_string, type: string}
+    - {name: usage, type: int}
+  NodePropertyListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, optional: true}
+  NodePropertyListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: properties, type: list<NodePropertyInfo>}
+  NodePropertyValue:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: value, type: string}
+  NodeRenameRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: new_name, type: string, required: true}
+  NodeSetPropertyRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: property_name, type: string, required: true}
+    - {name: value, type: string, optional: true}
+    - {name: is_nil, type: bool}
+  NodeSetPropertyResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: property_name, type: string}
+    - {name: value, type: string}
+  NodeTransform2DRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: position, type: string, optional: true}
+    - {name: rotation, type: string, optional: true}
+    - {name: rotation_radians, type: string, optional: true}
+    - {name: scale, type: string, optional: true}
+    - {name: skew, type: string, optional: true}
+  NodeTransform3DRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: position, type: string, optional: true}
+    - {name: rotation, type: string, optional: true}
+    - {name: rotation_radians, type: string, optional: true}
+    - {name: rotation_quaternion, type: string, optional: true}
+    - {name: rotation_basis, type: string, optional: true}
+    - {name: scale, type: string, optional: true}
+    - {name: rotation_order, type: string, optional: true}
+    - {name: top_level, type: bool}
+  NodeTransformResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: name, type: string}
+    - {name: type, type: string}
+  NoiseTextureRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string, optional: true}
+    - {name: noise_type, type: string, optional: true}
+    - {name: frequency, type: double, optional: true}
+    - {name: octaves, type: int, optional: true}
+    - {name: seed, type: int, optional: true}
+    - {name: width, type: int, default: '512'}
+    - {name: height, type: int, default: '512'}
+    - {name: seamless, type: bool}
+    - {name: slot, type: ResourceSlot, optional: true}
+    - {name: overwrite, type: bool, optional: true}
+  PackageExportTemplateResolution:
+    source: XogotApi.swift
+    fields:
+    - {name: source, type: string}
+    - {name: flavor, type: string}
+    - {name: path, type: string}
+    - {name: revision, type: string, optional: true}
+    - {name: editor_version, type: string}
+    - {name: manifest_version, type: string}
+    - {name: archive_version, type: string}
+    - {name: archive_commit, type: string}
+    - {name: debug_runtime, type: PackageExportTemplateRuntime}
+    - {name: release_runtime, type: PackageExportTemplateRuntime}
+  PackageExportTemplateRuntime:
+    source: XogotApi.swift
+    fields:
+    - {name: archive_path, type: string}
+    - {name: version, type: string}
+    - {name: commit, type: string}
+    - {name: flavor, type: string}
+  ParticlesConfigureRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: node_properties, type: map<string>}
+    - {name: process_properties, type: map<string>}
+  ParticlesCreateRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: parent_path, type: string, required: true}
+    - {name: name, type: string, required: true}
+    - {name: dimension, type: string, required: true}
+    - {name: cpu, type: bool}
+    - {name: preset, type: string, optional: true}
+    - {name: amount, type: int, optional: true}
+    - {name: lifetime, type: double, optional: true}
+    - {name: one_shot, type: bool}
+    - {name: properties, type: map<string>}
+  ParticlesDrawPassRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: index, type: int}
+    - {name: mesh_path, type: string, optional: true}
+  ParticlesInfoResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: type, type: string}
+    - {name: properties, type: list<ResourceLoadProperty>}
+    - {name: process_material, type: string, optional: true}
+    - {name: process_properties, type: list<ResourceLoadProperty>}
+    - {name: draw_passes, type: list<string>}
+  PathResolveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  PathResolveResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: resolved_path, type: string}
+  ProjectAutoloadAddRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: path, type: string, required: true}
+    - {name: global, type: bool}
+  ProjectAutoloadEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: path, type: string}
+    - {name: global, type: bool}
+  ProjectAutoloadListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: autoloads, type: list<ProjectAutoloadEntry>}
+  ProjectAutoloadMutationResult:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: path, type: string, optional: true}
+    - {name: global, type: bool, optional: true}
+  ProjectAutoloadRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+  ProjectDestinationInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: id, type: string}
+    - {name: name, type: string}
+    - {name: kind, type: string}
+    - {name: selected, type: bool}
+    - {name: available, type: bool}
+    - {name: detail, type: string, optional: true}
+    - {name: inspection, type: list<string>, optional: true}
+    - {name: automation, type: string, optional: true}
+  ProjectDestinationListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: destinations, type: list<ProjectDestinationInfo>}
+  ProjectRunRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: scene, type: string, optional: true}
+    - {name: destination, type: string, optional: true}
+    - {name: noSave, type: bool, optional: true}
+  ProjectRunResult:
+    source: XogotApi.swift
+    fields:
+    - {name: scene_path, type: string}
+    - {name: destination, type: ProjectDestinationInfo}
+    - {name: is_playing, type: bool}
+  ProjectSettingGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: key, type: string, required: true}
+  ProjectSettingResult:
+    source: XogotApi.swift
+    fields:
+    - {name: key, type: string}
+    - {name: value, type: string}
+  ProjectSettingSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: key, type: string, required: true}
+    - {name: value, type: string, required: true}
+  ProjectShaderGlobalAddRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: type, type: string, required: true}
+    - {name: value, type: string, required: true}
+  ProjectShaderGlobalEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: value, type: string}
+  ProjectShaderGlobalGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+  ProjectShaderGlobalListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: globals, type: list<ProjectShaderGlobalEntry>}
+  ProjectShaderGlobalRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+  ProjectShaderGlobalSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string, required: true}
+    - {name: value, type: string, required: true}
+  ProjectStopResult:
+    source: XogotApi.swift
+    fields:
+    - {name: stopped, type: bool}
+  ProjectTypeInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: type, type: string}
+    - {name: parent_class, type: string}
+    - {name: kind, type: string}
+    - {name: can_instantiate, type: bool}
+    - {name: is_abstract, type: bool}
+    - {name: path, type: string, optional: true}
+    - {name: docs, type: string, optional: true}
+  ProjectTypesRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: include_docs, type: bool}
+    - {name: base_node, type: string, optional: true}
+  ProjectTypesResult:
+    source: XogotApi.swift
+    fields:
+    - {name: types, type: list<ProjectTypeInfo>}
+  ResourceCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: type, type: string, required: true}
+    - {name: properties, type: map<string>}
+  ResourceDeleteRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  ResourceInfoRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: type_name, type: string, required: true}
+  ResourceInfoResult:
+    source: XogotApi.swift
+    fields:
+    - {name: type, type: string}
+    - {name: parent_class, type: string}
+    - {name: can_instantiate, type: bool}
+    - {name: is_abstract, type: bool}
+    - {name: properties, type: list<NodePropertyInfo>}
+    - {name: property_count, type: int}
+    - {name: concrete_subclasses, type: list<string>, optional: true}
+  ResourceInlineRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: property_name, type: string, required: true}
+    - {name: type, type: string, required: true}
+    - {name: properties, type: map<string>}
+  ResourceLoadProperty:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: value, type: string}
+  ResourceLoadRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  ResourceLoadResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string}
+    - {name: properties, type: list<ResourceLoadProperty>}
+  ResourceGraphProperty:
+    source: XogotResourceGraphApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: value, type: string, optional: true}
+    - {name: ref, type: string, optional: true}
+    - {name: omitted, type: string, optional: true}
+  ResourceGraphResource:
+    source: XogotResourceGraphApi.swift
+    fields:
+    - {name: id, type: string}
+    - {name: type, type: string}
+    - {name: path, type: string}
+    - {name: reference_count, type: int}
+    - {name: properties, type: list<ResourceGraphProperty>}
+    - {name: omitted, type: string, optional: true}
+  ResourceGraphTruncation:
+    source: XogotResourceGraphApi.swift
+    fields:
+    - {name: location, type: string}
+    - {name: reason, type: string}
+  ResourceInspectRequest:
+    source: XogotResourceGraphApi.swift
+    fields:
+    - {name: node_path, type: string, optional: true}
+    - {name: property, type: string, optional: true}
+    - {name: resource_path, type: string, optional: true}
+    - {name: depth, type: int, default: '2'}
+  ResourceInspectResult:
+    source: XogotResourceGraphApi.swift
+    fields:
+    - {name: node_path, type: string, optional: true}
+    - {name: property, type: string, optional: true}
+    - {name: resource_path, type: string, optional: true}
+    - {name: depth, type: int}
+    - {name: root, type: string, optional: true}
+    - {name: resources, type: list<ResourceGraphResource>}
+    - {name: truncations, type: list<ResourceGraphTruncation>}
+  ResourceSlot:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: property, type: string, required: true}
+  ResourceMutationResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string, optional: true}
+    - {name: changed_properties, type: list<string>}
+    - {name: node_path, type: string, optional: true}
+    - {name: property, type: string, optional: true}
+  ResourceSearchEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string}
+  ResourceSearchRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: type, type: string, required: true}
+    - {name: path, type: string, required: true}
+    - {name: base, type: string, optional: true}
+  ResourceSearchResult:
+    source: XogotApi.swift
+    fields:
+    - {name: resources, type: list<ResourceSearchEntry>}
+  ResourceSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: property_name, type: string, required: true}
+    - {name: resource_path, type: string, optional: true}
+    - {name: clear, type: bool}
+    - {name: new_type, type: string, optional: true}
+  ResourceSetResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: property_name, type: string}
+    - {name: resource_path, type: string, optional: true}
+    - {name: resource_type, type: string, optional: true}
+  ResourceUpdateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: properties, type: map<string>}
+  SceneActivateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  SceneCloseRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, optional: true}
+    - {name: save, type: bool}
+    - {name: discard, type: bool}
+  SceneCloseResult:
+    source: XogotApi.swift
+    fields:
+    - {name: closed_scene, type: string}
+    - {name: current_scene, type: string}
+    - {name: saved_changes, type: bool}
+  SceneCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: root_type, type: string, required: true}
+    - {name: root_name, type: string, required: true}
+    - {name: unsaved, type: bool, optional: true}
+  SceneCreateResult:
+    source: XogotApi.swift
+    fields:
+    - {name: file_path, type: string}
+    - {name: unsaved, type: bool}
+    - {name: root_node, type: SceneNode, optional: true}
+  SceneCurrentNameResult:
+    source: XogotApi.swift
+    fields:
+    - {name: current_scene, type: string}
+    - {name: reloaded, type: list<string>, optional: true}
+    - {name: skipped_unsaved, type: list<string>, optional: true}
+  SceneCurrentResult:
+    source: XogotApi.swift
+    fields:
+    - {name: file_path, type: string}
+    - {name: root_node, type: SceneNode}
+  SceneDeleteRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  SceneExtractRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: path, type: string, required: true}
+    - {name: replace, type: bool}
+  SceneExtractResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: path, type: string}
+    - {name: replaced, type: bool}
+  SceneFileMutationResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: new_path, type: string, optional: true}
+  SceneListEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: is_open, type: bool}
+    - {name: is_current, type: bool}
+    - {name: is_saved, type: bool, optional: true}
+  SceneListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: all, type: bool}
+  SceneListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: current_scene, type: string}
+    - {name: scenes, type: list<SceneListEntry>}
+  SceneNode:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: path, type: string}
+    - {name: scene_file_path, type: string, optional: true}
+    - {name: script_path, type: string, optional: true}
+    - {name: script_class_name, type: string, optional: true}
+    - {name: script_base_type, type: string, optional: true}
+    - {name: groups, type: list<string>}
+    - {name: child_count, type: int}
+    - {name: children, type: list<SceneNode>, optional: true}
+    - {name: layout, type: ControlLayout, optional: true}
+  SceneOpenRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  SceneReloadRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, optional: true}
+    - {name: force, type: bool}
+    - {name: script, type: string, optional: true}
+  SceneRenameRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: new_path, type: string, required: true}
+  SceneSaveAsRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  SceneStateEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: title, type: string}
+    - {name: is_current, type: bool}
+    - {name: unsaved, type: bool}
+    - {name: has_undo_history, type: bool, optional: true}
+    - {name: modified_time, type: int, optional: true}
+  SceneStateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: all, type: bool}
+  SceneStateResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: title, type: string}
+    - {name: unsaved, type: bool}
+    - {name: undo_available, type: bool}
+    - {name: redo_available, type: bool}
+    - {name: undo_count, type: int}
+    - {name: redo_count, type: int}
+    - {name: next_undo_action, type: string, optional: true}
+    - {name: next_redo_action, type: string, optional: true}
+    - {name: scenes, type: list<SceneStateEntry>}
+    - {name: history, type: list<UndoHistoryEntry>}
+  SceneTreeRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: depth, type: int, optional: true}
+    - {name: offset, type: int}
+    - {name: limit, type: int, optional: true}
+    - {name: authored, type: bool, optional: true}
+    - {name: layout, type: bool, optional: true}
+  ShaderUniform:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: hint, type: int}
+    - {name: hint_string, type: string}
+  ShaderCreateRequest:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: code, type: string, optional: true}
+    - {name: shader_type, type: string, optional: true}
+    - {name: overwrite, type: bool}
+  ShaderPatchRequest:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: old_text, type: string, required: true}
+    - {name: new_text, type: string, required: true}
+    - {name: replace_all, type: bool}
+  ShaderWriteResult:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: resolved_path, type: string}
+    - {name: source_kind, type: string}
+    - {name: shader_type, type: string, optional: true}
+    - {name: byte_count, type: int}
+    - {name: overwritten, type: bool}
+    - {name: replacements, type: int, optional: true}
+    - {name: diagnostics, type: list<ScriptDiagnostic>}
+    - {name: uniforms, type: list<ShaderUniform>}
+    - {name: undoable, type: bool}
+  ShaderGetRequest:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  ShaderInfoResult:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: source_kind, type: string}
+    - {name: shader_type, type: string, optional: true}
+    - {name: code, type: string}
+    - {name: line_count, type: int}
+    - {name: byte_count, type: int}
+    - {name: uniforms, type: list<ShaderUniform>}
+    - {name: render_modes, type: list<string>}
+    - {name: includes, type: list<string>}
+  ShaderValidateRequest:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: code, type: string, optional: true}
+    - {name: path, type: string, optional: true}
+    - {name: kind, type: string, optional: true}
+    - {name: base_path, type: string, optional: true}
+  ShaderValidateResult:
+    source: XogotShaderApi.swift
+    fields:
+    - {name: valid, type: bool}
+    - {name: source_kind, type: string}
+    - {name: shader_type, type: string, optional: true}
+    - {name: path, type: string, optional: true}
+    - {name: diagnostics, type: list<ScriptDiagnostic>}
+    - {name: uniforms, type: list<ShaderUniform>}
+  SceneTreeResult:
+    source: XogotApi.swift
+    fields:
+    - {name: file_path, type: string}
+    - {name: total_node_count, type: int}
+    - {name: returned_node_count, type: int}
+    - {name: offset, type: int}
+    - {name: limit, type: int, optional: true}
+    - {name: depth, type: int, optional: true}
+    - {name: root_node, type: SceneNode, optional: true}
+  ScriptAttachRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: script_path, type: string, required: true}
+  ScriptAttachResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: script_path, type: string}
+  ScriptCheckRequest:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  ScriptCheckResult:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: check, type: string}
+    - {name: diagnostics, type: list<ScriptDiagnostic>}
+    - {name: functions, type: list<string>}
+  ScriptCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: content, type: string, required: true}
+  ScriptCreateResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: resolved_path, type: string}
+    - {name: byte_count, type: int}
+    - {name: check, type: string, optional: true}
+    - {name: diagnostics, type: list<ScriptDiagnostic>, optional: true}
+  ScriptDetachRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+  ScriptDetachResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+  ScriptDiagnostic:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: line, type: int}
+    - {name: column, type: int}
+    - {name: message, type: string}
+    - {name: severity, type: string}
+  ScriptOutlineArgument:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+  ScriptOutlineConstant:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: value, type: string}
+  ScriptOutlineMethod:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: args, type: list<ScriptOutlineArgument>}
+    - {name: return_type, type: string}
+    - {name: is_static, type: bool}
+  ScriptOutlineProperty:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: type, type: string}
+    - {name: exported, type: bool}
+  ScriptOutlineRequest:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  ScriptOutlineResult:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: class_name, type: string, optional: true}
+    - {name: base_class, type: string}
+    - {name: base_script, type: string, optional: true}
+    - {name: methods, type: list<ScriptOutlineMethod>}
+    - {name: signals, type: list<ScriptOutlineSignal>}
+    - {name: properties, type: list<ScriptOutlineProperty>}
+    - {name: constants, type: list<ScriptOutlineConstant>}
+  ScriptOutlineSignal:
+    source: XogotFilesApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: args, type: list<ScriptOutlineArgument>}
+  ScriptPatchRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: old_text, type: string, required: true}
+    - {name: new_text, type: string, required: true}
+    - {name: replace_all, type: bool}
+  ScriptPatchResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: resolved_path, type: string}
+    - {name: replacements, type: int}
+    - {name: check, type: string, optional: true}
+    - {name: diagnostics, type: list<ScriptDiagnostic>, optional: true}
+  SignalConnectionRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: signal, type: string, swift: signalName, required: true}
+    - {name: source, type: string, swift: sourcePath, required: true}
+    - {name: target, type: string, swift: targetPath, required: true}
+    - {name: method, type: string, swift: methodName, required: true}
+  SignalConnectionResult:
+    source: XogotApi.swift
+    fields:
+    - {name: signal, type: string, swift: signalName}
+    - {name: source, type: string, swift: sourcePath}
+    - {name: target, type: string, swift: targetPath}
+    - {name: method, type: string, swift: methodName}
+  SignalInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: class_name, type: string}
+    - {name: arguments, type: string}
+    - {name: argument_count, type: int}
+    - {name: connection_count, type: int}
+  SignalListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+  SignalListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: signals, type: list<SignalInfo>}
+  SpriteFramesAnimationCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: fps, type: double, optional: true}
+    - {name: loop, type: bool, optional: true}
+  SpriteFramesAnimationDuplicateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: from_animation, type: string, required: true}
+    - {name: to_animation, type: string, required: true}
+  SpriteFramesAnimationEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: name, type: string}
+    - {name: fps, type: double}
+    - {name: loop, type: bool}
+    - {name: frame_count, type: int}
+    - {name: autoplay, type: bool}
+    - {name: current, type: bool}
+  SpriteFramesAnimationListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: animations, type: list<SpriteFramesAnimationEntry>}
+  SpriteFramesAnimationNameRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+  SpriteFramesAnimationRenameRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: new_name, type: string, required: true}
+  SpriteFramesAnimationSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: fps, type: double, optional: true}
+    - {name: loop, type: bool, optional: true}
+  SpriteFramesFrameAddEmptyRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: at, type: int, optional: true}
+    - {name: duration, type: double, default: '1'}
+  SpriteFramesFrameAddRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: texture_paths, type: list<string>}
+    - {name: at, type: int, optional: true}
+    - {name: duration, type: double, default: '1'}
+  SpriteFramesFrameAddSheetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: texture_path, type: string, required: true}
+    - {name: frame_size, type: TileVector2i}
+    - {name: offset, type: TileVector2i}
+    - {name: separation, type: TileVector2i}
+    - {name: columns, type: int, optional: true}
+    - {name: rows, type: int, optional: true}
+    - {name: limit, type: int, optional: true}
+    - {name: duration, type: double, default: '1'}
+    - {name: at, type: int, optional: true}
+    - {name: order, type: SpriteFramesSheetOrder}
+  SpriteFramesFrameCopyRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: from_animation, type: string, required: true}
+    - {name: indexes, type: list<int>}
+    - {name: to_animation, type: string, required: true}
+    - {name: at, type: int, optional: true}
+  SpriteFramesFrameDurationRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: indexes, type: list<int>}
+    - {name: duration, type: double}
+  SpriteFramesFrameEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: animation, type: string}
+    - {name: index, type: int}
+    - {name: texture_path, type: string, optional: true}
+    - {name: texture_type, type: string}
+    - {name: duration, type: double}
+    - {name: is_atlas, type: bool}
+    - {name: atlas_path, type: string, optional: true}
+    - {name: region, type: TileRect2i, optional: true}
+  SpriteFramesFrameIndexRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: index, type: int}
+  SpriteFramesFrameIndexesRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: indexes, type: list<int>}
+  SpriteFramesFrameListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: animation, type: string}
+    - {name: frames, type: list<SpriteFramesFrameEntry>}
+  SpriteFramesFrameMoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: from_index, type: int}
+    - {name: to_index, type: int}
+  SpriteFramesFrameSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+    - {name: animation, type: string, required: true}
+    - {name: index, type: int}
+    - {name: texture_path, type: string, optional: true}
+    - {name: duration, type: double, optional: true}
+  SpriteFramesInfoRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: SpriteFramesTarget}
+  SpriteFramesInfoResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: target_kind, type: string}
+    - {name: resource_path, type: string, optional: true}
+    - {name: node_path, type: string, optional: true}
+    - {name: read_only, type: bool}
+    - {name: animation_count, type: int}
+    - {name: frame_count, type: int}
+    - {name: current_animation, type: string, optional: true}
+    - {name: autoplay, type: string, optional: true}
+    - {name: playing, type: bool, optional: true}
+    - {name: playing_speed, type: double, optional: true}
+  SpriteFramesMutationResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: animation, type: string, optional: true}
+    - {name: changed_count, type: int}
+    - {name: animation_count, type: int}
+    - {name: frame_count, type: int}
+  SpriteFramesTarget:
+    source: XogotApi.swift
+    fields:
+    - {name: resource_path, type: string, optional: true}
+    - {name: node_path, type: string, optional: true}
+  SubscribeRequest:
+    doc: Starts or stops server notifications for a topic.
+    fields:
+    - {name: topic, type: string, required: true}
+  SubscribeResult:
+    fields:
+    - {name: topic, type: string}
+    - {name: subscribed, type: bool}
+  TestCaseResult:
+    source: XogotApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: status, type: string}
+    - {name: message, type: string, optional: true}
+    - {name: errors, type: list<string>}
+    - {name: output, type: list<string>}
+    - {name: duration_ms, type: int}
+  TestListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: root, type: string, optional: true}
+    - {name: suites, type: list<string>}
+  TestListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: root, type: string}
+    - {name: suites, type: list<TestSuiteInfo>}
+  TestRunRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: root, type: string, optional: true}
+    - {name: suites, type: list<string>}
+    - {name: tests, type: list<string>}
+    - {name: exclude, type: list<string>}
+    - {name: timeout_ms, type: int, optional: true}
+    - {name: per_test_timeout_ms, type: int, optional: true}
+  TestRunResult:
+    source: XogotApi.swift
+    fields:
+    - {name: run_id, type: string}
+    - {name: status, type: string}
+    - {name: started_at, type: string}
+    - {name: duration_ms, type: int}
+    - {name: partial, type: bool}
+    - {name: root, type: string}
+    - {name: suites, type: list<TestSuiteResult>}
+    - {name: summary, type: TestSummary}
+  TestSuiteInfo:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: class_name, type: string, optional: true}
+    - {name: tests, type: list<string>}
+    - {name: setup_error, type: string, optional: true}
+  TestSuiteResult:
+    source: XogotApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: class_name, type: string, optional: true}
+    - {name: status, type: string}
+    - {name: duration_ms, type: int}
+    - {name: setup_error, type: string, optional: true}
+    - {name: tests, type: list<TestCaseResult>}
+  TestSummary:
+    source: XogotApi.swift
+    fields:
+    - {name: total, type: int}
+    - {name: passed, type: int}
+    - {name: failed, type: int}
+    - {name: errors, type: int}
+    - {name: timed_out, type: int}
+    - {name: skipped, type: int}
+  ThemeApplyRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: theme_path, type: string, optional: true}
+    - {name: clear, type: bool}
+  ThemeSetRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: theme_type, type: string, required: true}
+    - {name: colors, type: map<string>}
+    - {name: constants, type: map<int>}
+    - {name: font_sizes, type: map<int>}
+    - {name: fonts, type: map<string>, optional: true}
+    - {name: icons, type: map<string>, optional: true}
+  ThemeStyleBoxRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: theme_type, type: string, required: true}
+    - {name: item, type: string, required: true}
+    - {name: bg_color, type: string, optional: true}
+    - {name: border_width, type: int, optional: true}
+    - {name: border_color, type: string, optional: true}
+    - {name: corner_radius, type: int, optional: true}
+    - {name: content_margins, type: list<double>, optional: true}
+    - {name: shadow_size, type: int, optional: true}
+    - {name: shadow_color, type: string, optional: true}
+    - {name: antialias, type: bool, optional: true}
+    - {name: box_type, type: string, optional: true}
+    - {name: texture, type: string, optional: true}
+    - {name: texture_margins, type: list<double>, optional: true}
+    - {name: axis_stretch, type: string, optional: true}
+    - {name: draw_center, type: bool, optional: true}
+    - {name: modulate_color, type: string, optional: true}
+  TileMapCellEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: cell, type: TileVector2i}
+    - {name: source, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+  TileMapCellGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: cell, type: TileVector2i}
+  TileMapCellListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: rect, type: TileRect2i, optional: true}
+    - {name: offset, type: int}
+    - {name: limit, type: int, optional: true}
+  TileMapCellListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: cells, type: list<TileMapCellEntry>}
+    - {name: offset, type: int}
+    - {name: limit, type: int, optional: true}
+    - {name: returned_cell_count, type: int}
+    - {name: total_cell_count, type: int}
+  TileMapCellSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: cell, type: TileVector2i}
+    - {name: source, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+  TileMapConvertRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: tile_map_path, type: string, required: true}
+  TileMapConvertResult:
+    source: XogotApi.swift
+    fields:
+    - {name: tile_map_path, type: string}
+    - {name: converted_layer_count, type: int}
+    - {name: layer_paths, type: list<string>}
+  TileMapDrawBucketRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: cell, type: TileVector2i}
+    - {name: source, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: erase, type: bool}
+    - {name: contiguous, type: bool}
+  TileMapDrawLineRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: from, type: TileVector2i}
+    - {name: to, type: TileVector2i}
+    - {name: source, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: erase, type: bool}
+  TileMapDrawPaintRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: cell, type: TileVector2i}
+    - {name: source, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: erase, type: bool}
+  TileMapDrawRectRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: from, type: TileVector2i}
+    - {name: to, type: TileVector2i}
+    - {name: source, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: erase, type: bool}
+  TileMapDrawResult:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: changed_count, type: int}
+    - {name: cells, type: list<TileMapCellEntry>}
+  TileMapPatternAddFromSelectionRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+  TileMapPatternEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: pattern_index, type: int}
+    - {name: used_cell_count, type: int}
+  TileMapPatternListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+  TileMapPatternListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: patterns, type: list<TileMapPatternEntry>}
+  TileMapPatternPaintRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: pattern_index, type: int}
+    - {name: at, type: TileVector2i}
+  TileMapPatternRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: pattern_index, type: int}
+  TileMapPatternResult:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: pattern_index, type: int}
+    - {name: used_cell_count, type: int, optional: true}
+    - {name: changed_count, type: int, optional: true}
+    - {name: removed, type: bool, optional: true}
+    - {name: cells, type: list<TileMapCellEntry>, optional: true}
+  TileMapPatternTransformRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: pattern_index, type: int}
+    - {name: transform, type: TileMapPatternTransform}
+  TileMapSelectionGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+  TileMapSelectionMoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: delta, type: TileVector2i}
+  TileMapSelectionPickRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: rect, type: TileRect2i}
+  TileMapSelectionResult:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: coords, type: list<TileVector2i>}
+    - {name: selected_count, type: int}
+    - {name: moved_count, type: int, optional: true}
+  TileMapSelectionSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: coords, type: list<TileVector2i>}
+  TileMapSettingsResult:
+    source: XogotApi.swift
+    fields:
+    - {name: grid, type: bool}
+    - {name: highlight_selected, type: bool}
+  TileMapSettingsSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: grid, type: bool, optional: true}
+    - {name: highlight_selected, type: bool, optional: true}
+  TileMapTerrainBucketRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: cell, type: TileVector2i}
+    - {name: terrain_set, type: int}
+    - {name: terrain, type: int}
+    - {name: type, type: TileMapTerrainDrawType}
+    - {name: erase, type: bool}
+    - {name: contiguous, type: bool}
+  TileMapTerrainDrawResult:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: changed_count, type: int}
+    - {name: terrain_set, type: int}
+    - {name: terrain, type: int}
+    - {name: cells, type: list<TileMapCellEntry>}
+  TileMapTerrainEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: terrain_set, type: int}
+    - {name: terrain, type: int}
+    - {name: name, type: string}
+    - {name: mode, type: string}
+  TileMapTerrainLineRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: from, type: TileVector2i}
+    - {name: to, type: TileVector2i}
+    - {name: terrain_set, type: int}
+    - {name: terrain, type: int}
+    - {name: type, type: TileMapTerrainDrawType}
+    - {name: erase, type: bool}
+  TileMapTerrainListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+  TileMapTerrainListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string}
+    - {name: terrains, type: list<TileMapTerrainEntry>}
+  TileMapTerrainPaintRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: cell, type: TileVector2i}
+    - {name: terrain_set, type: int}
+    - {name: terrain, type: int}
+    - {name: type, type: TileMapTerrainDrawType}
+    - {name: erase, type: bool}
+  TileMapTerrainRectRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: layer_path, type: string, required: true}
+    - {name: from, type: TileVector2i}
+    - {name: to, type: TileVector2i}
+    - {name: terrain_set, type: int}
+    - {name: terrain, type: int}
+    - {name: type, type: TileMapTerrainDrawType}
+    - {name: erase, type: bool}
+  TileRect2i:
+    source: XogotApi.swift
+    fields:
+    - {name: x, type: int}
+    - {name: y, type: int}
+    - {name: width, type: int}
+    - {name: height, type: int}
+  TileSetAlternativeCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative_id, type: int, optional: true}
+  TileSetAlternativeRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+  TileSetAlternativeRenameRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: new_alternative, type: int}
+  TileSetExportImageRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: max_size, type: int}
+  TileSetExportImageResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: source_id, type: int}
+    - {name: texture_path, type: string, optional: true}
+    - {name: width, type: int}
+    - {name: height, type: int}
+    - {name: original_width, type: int}
+    - {name: original_height, type: int}
+    - {name: image_base64, type: string}
+  TileSetInfoRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+  TileSetInfoResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: tile_size, type: TileVector2i}
+    - {name: source_count, type: int}
+    - {name: terrain_set_count, type: int}
+    - {name: custom_data_layer_count, type: int}
+    - {name: pattern_count, type: int}
+  TileSetProxyAlternativeRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_from, type: int}
+    - {name: coords_from, type: TileVector2i}
+    - {name: alternative_from, type: int}
+  TileSetProxyAlternativeSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_from, type: int}
+    - {name: coords_from, type: TileVector2i}
+    - {name: alternative_from, type: int}
+    - {name: source_to, type: int}
+    - {name: coords_to, type: TileVector2i}
+    - {name: alternative_to, type: int}
+  TileSetProxyClearRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+  TileSetProxyClearResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: removed_count, type: int}
+    - {name: remaining_count, type: int}
+  TileSetProxyCoordsRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_from, type: int}
+    - {name: coords_from, type: TileVector2i}
+  TileSetProxyCoordsSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_from, type: int}
+    - {name: coords_from, type: TileVector2i}
+    - {name: source_to, type: int}
+    - {name: coords_to, type: TileVector2i}
+  TileSetProxyEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: level, type: TileSetProxyLevel}
+    - {name: source_from, type: int}
+    - {name: coords_from, type: TileVector2i, optional: true}
+    - {name: alternative_from, type: int, optional: true}
+    - {name: source_to, type: int}
+    - {name: coords_to, type: TileVector2i, optional: true}
+    - {name: alternative_to, type: int, optional: true}
+  TileSetProxyListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: level, type: TileSetProxyLevel, optional: true}
+  TileSetProxyListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: proxies, type: list<TileSetProxyEntry>}
+  TileSetProxyMapRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+  TileSetProxyMapResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: input, type: TileSetTileEntry}
+    - {name: output, type: TileSetTileEntry}
+    - {name: changed, type: bool}
+  TileSetProxyResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: proxy, type: TileSetProxyEntry}
+  TileSetProxySourceRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_from, type: int}
+  TileSetProxySourceSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_from, type: int}
+    - {name: source_to, type: int}
+  TileSetSceneAddRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: scene_path, type: string, required: true}
+    - {name: scene_id, type: int, optional: true}
+  TileSetSceneEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: source_id, type: int}
+    - {name: scene_id, type: int}
+    - {name: scene_path, type: string, optional: true}
+    - {name: display_placeholder, type: bool}
+  TileSetSceneListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+  TileSetSceneListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: scenes, type: list<TileSetSceneEntry>}
+  TileSetSceneRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: scene_id, type: int}
+  TileSetSceneResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: scene, type: TileSetSceneEntry}
+  TileSetSceneSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: scene_id, type: int}
+    - {name: property_name, type: string, required: true}
+    - {name: value, type: string, required: true}
+  TileSetSourceAddAtlasRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: texture_path, type: string, required: true}
+    - {name: source_id, type: int, optional: true}
+    - {name: texture_region_size, type: TileVector2i, optional: true}
+  TileSetSourceAddScenesRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int, optional: true}
+  TileSetSourceEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: source_id, type: int}
+    - {name: type, type: string}
+    - {name: name, type: string}
+    - {name: texture_path, type: string, optional: true}
+    - {name: scene_count, type: int, optional: true}
+    - {name: tile_count, type: int, optional: true}
+  TileSetSourceGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: properties, type: list<string>, optional: true}
+  TileSetSourceGetResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: properties, type: list<NodePropertyValue>}
+  TileSetSourceListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+  TileSetSourceListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: sources, type: list<TileSetSourceEntry>}
+  TileSetSourceMergeRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_ids, type: list<int>}
+    - {name: output_image_path, type: string, required: true}
+    - {name: max_columns, type: int}
+    - {name: delete_originals, type: bool}
+  TileSetSourceMergeResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: output_image_path, type: string}
+    - {name: merged_source_count, type: int}
+    - {name: deleted_originals, type: bool}
+  TileSetSourceRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+  TileSetSourceResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source, type: TileSetSourceEntry}
+  TileSetSourceSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: property_name, type: string, required: true}
+    - {name: value, type: string, required: true}
+  TileSetSourceSetResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: property_name, type: string}
+    - {name: value, type: string}
+  TileSetTarget:
+    source: XogotApi.swift
+    fields:
+    - {name: resource_path, type: string, optional: true}
+    - {name: node_path, type: string, optional: true}
+  TileSetTileBulkRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+  TileSetTileBulkResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: created_count, type: int}
+    - {name: removed_count, type: int}
+    - {name: tile_count, type: int}
+  TileSetTileCreateRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: size, type: TileVector2i}
+  TileSetTileEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: size, type: TileVector2i, optional: true}
+    - {name: frame_count, type: int, optional: true}
+  TileSetTileGetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: properties, type: list<string>, optional: true}
+  TileSetTileGetResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: properties, type: list<NodePropertyValue>}
+  TileSetTileListRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: include_alternatives, type: bool}
+  TileSetTileListResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: tiles, type: list<TileSetTileEntry>}
+  TileSetTileMoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: new_coords, type: TileVector2i}
+    - {name: new_size, type: TileVector2i, optional: true}
+  TileSetTileRemoveRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+  TileSetTileResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: tile, type: TileSetTileEntry}
+  TileSetTileSetManyRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: tiles, type: list<TileVector2i>}
+    - {name: alternative, type: int}
+    - {name: property_name, type: string, required: true}
+    - {name: value, type: string, required: true}
+  TileSetTileSetManyResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: alternative, type: int}
+    - {name: property_name, type: string}
+    - {name: value, type: string}
+    - {name: changed_count, type: int}
+  TileSetTileSetRequest:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: TileSetTarget}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: property_name, type: string, required: true}
+    - {name: value, type: string, required: true}
+  TileSetTileSetResult:
+    source: XogotApi.swift
+    fields:
+    - {name: target, type: string}
+    - {name: source_id, type: int}
+    - {name: coords, type: TileVector2i}
+    - {name: alternative, type: int}
+    - {name: property_name, type: string}
+    - {name: value, type: string}
+  TileVector2i:
+    source: XogotApi.swift
+    fields:
+    - {name: x, type: int}
+    - {name: y, type: int}
+  UIAnchorRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: preset, type: string, required: true}
+    - {name: resize_mode, type: string, optional: true}
+    - {name: margin, type: int}
+  UIAnchorResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: preset, type: string}
+    - {name: anchors, type: list<double>}
+    - {name: offsets, type: list<double>}
+  UIBuildRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: parent_path, type: string, required: true}
+    - {name: spec, type: UINodeSpec}
+    - {name: dry_run, type: bool}
+  UIBuildResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: created, type: list<string>}
+    - {name: warnings, type: list<string>}
+    - {name: dry_run, type: bool}
+  UIDrawRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: recipe, type: string, required: true}
+  UIDrawResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: script_path, type: string}
+    - {name: ops, type: int}
+  UINodeSpec:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: type, type: string}
+    - {name: name, type: string, optional: true}
+    - {name: props, type: map<string>}
+    - {name: anchor, type: string, optional: true}
+    - {name: text, type: string, optional: true}
+    - {name: children, type: list<UINodeSpec>}
+    custom_codec: true
+  UIOverrideRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: styleboxes, type: map<string>}
+    - {name: fonts, type: map<string>}
+    - {name: icons, type: map<string>}
+    - {name: colors, type: map<string>}
+    - {name: constants, type: map<int>}
+    - {name: font_sizes, type: map<int>}
+    - {name: clear, type: list<string>}
+  UIOverrideResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string}
+    - {name: changed_properties, type: list<string>}
+  VisualShaderCreateRequest:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: mode, type: string, required: true}
+    - {name: overwrite, type: bool}
+  VisualShaderGetRequest:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: stage, type: string, optional: true}
+    - {name: include_code, type: bool}
+  VisualShaderPort:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: index, type: int}
+    - {name: name, type: string}
+    - {name: type, type: string}
+  VisualShaderNodeInfo:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: id, type: int}
+    - {name: type, type: string}
+    - {name: caption, type: string}
+    - {name: position, type: list<double>}
+    - {name: inputs, type: list<VisualShaderPort>}
+    - {name: outputs, type: list<VisualShaderPort>}
+    - {name: properties, type: map<string>}
+  VisualShaderConnection:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: from_node, type: int}
+    - {name: from_port, type: int}
+    - {name: to_node, type: int}
+    - {name: to_port, type: int}
+  VisualShaderStage:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: stage, type: string}
+    - {name: nodes, type: list<VisualShaderNodeInfo>}
+    - {name: connections, type: list<VisualShaderConnection>}
+  VisualShaderVarying:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: name, type: string}
+    - {name: mode, type: string}
+    - {name: type, type: string}
+  VisualShaderInfoResult:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: mode, type: string}
+    - {name: stages, type: list<VisualShaderStage>}
+    - {name: varyings, type: list<VisualShaderVarying>}
+    - {name: valid, type: bool}
+    - {name: diagnostics, type: list<ScriptDiagnostic>}
+    - {name: code, type: string, optional: true}
+    - {name: aliases, type: map<int>, optional: true}
+    - {name: applied, type: int, optional: true}
+  VisualShaderNodeTypesRequest:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: filter, type: string, optional: true}
+  VisualShaderNodeTypesResult:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: types, type: list<string>}
+  VisualShaderOperation:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: op, type: string, required: true}
+    - {name: stage, type: string, optional: true}
+    - {name: type, type: string, optional: true}
+    - {name: alias, type: string, optional: true}
+    - {name: id, type: int, optional: true}
+    - {name: node, type: string, optional: true}
+    - {name: position, type: list<double>, optional: true}
+    - {name: properties, type: map<string>, optional: true}
+    - {name: from, type: string, optional: true}
+    - {name: from_port, type: int, optional: true}
+    - {name: to, type: string, optional: true}
+    - {name: to_port, type: int, optional: true}
+    - {name: name, type: string, optional: true}
+    - {name: varying_mode, type: string, optional: true}
+    - {name: varying_type, type: string, optional: true}
+  VisualShaderEditRequest:
+    source: XogotVisualShaderApi.swift
+    fields:
+    - {name: path, type: string, required: true}
+    - {name: operations, type: list<VisualShaderOperation>}
+    - {name: dry_run, type: bool}
+  UITextRequest:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: node_path, type: string, required: true}
+    - {name: text, type: string, required: true}
+  UndoHistoryEntry:
+    source: XogotApi.swift
+    fields:
+    - {name: index, type: int}
+    - {name: name, type: string}
+    - {name: history_id, type: int}
+    - {name: is_global, type: bool}
+    - {name: is_beginning, type: bool}
+    - {name: is_current, type: bool}
+  WorkflowNodeResult:
+    source: XogotWorkflowApi.swift
+    fields:
+    - {name: path, type: string}
+    - {name: type, type: string}
+    - {name: properties, type: list<string>}
+    - {name: warnings, type: list<string>}
+methods:
+  ping: {result: InstanceInfo, swift_reply: pong, phase: 0}
+  activate: {result: InstanceInfo, swift_reply: activated, phase: 0}
+  info: {result: InstanceInfo, swift_reply: info, phase: 0}
+  editorState: {result: EditorState, swift_reply: editorState, phase: 0}
+  editorScreenshot: {params: EditorScreenshotRequest, result: EditorScreenshotResult, swift_reply: editorScreenshot, phase: 1}
+  editorSelectionGet: {result: EditorSelectionResult, swift_reply: editorSelection, phase: 1, batch: read_only}
+  editorSelectionSet: {params: EditorSelectionSetRequest, result: EditorSelectionResult, swift_reply: editorSelection, phase: 1,
+    batch: none}
+  editorModeGet: {result: EditorModeResult, swift_reply: editorMode, phase: 1, batch: read_only}
+  editorModeSet: {params: EditorModeSetRequest, result: EditorModeResult, swift_reply: editorMode, phase: 1, batch: none}
+  sceneCurrent: {result: SceneCurrentNameResult, swift_reply: sceneCurrent, phase: 1, batch: read_only}
+  sceneList: {params: SceneListRequest, result: SceneListResult, swift_reply: sceneList, phase: 1, batch: read_only}
+  sceneState: {params: SceneStateRequest, result: SceneStateResult, swift_reply: sceneState, phase: 1, batch: read_only}
+  sceneActivate: {params: SceneActivateRequest, result: SceneCurrentNameResult, swift_reply: sceneActivated, phase: 1, batch: none}
+  sceneClose: {params: SceneCloseRequest, result: SceneCloseResult, swift_reply: sceneClosed, phase: 1, batch: none}
+  sceneTree: {params: SceneTreeRequest, result: SceneTreeResult, swift_reply: sceneTree, phase: 1, batch: read_only}
+  sceneOpen: {params: SceneOpenRequest, result: SceneCurrentResult, swift_reply: sceneOpened, phase: 1, batch: none}
+  sceneSave: {result: SceneCurrentResult, swift_reply: sceneSaved, phase: 1, batch: none}
+  sceneCreate: {params: SceneCreateRequest, result: SceneCreateResult, swift_reply: sceneCreated, phase: 1, batch: none}
+  sceneSaveAs: {params: SceneSaveAsRequest, result: SceneCurrentResult, swift_reply: sceneSaved, phase: 1, batch: none}
+  sceneExtract: {params: SceneExtractRequest, result: SceneExtractResult, swift_reply: sceneExtracted, phase: 1, batch: none}
+  sceneDelete: {params: SceneDeleteRequest, result: SceneFileMutationResult, swift_reply: sceneFileMutation, phase: 1, batch: none}
+  sceneRename: {params: SceneRenameRequest, result: SceneFileMutationResult, swift_reply: sceneFileMutation, phase: 1, batch: none}
+  nodePropertyList: {params: NodePropertyListRequest, result: NodePropertyListResult, swift_reply: nodePropertyList, phase: 1,
+    batch: read_only}
+  nodeGetProperties: {params: NodeGetPropertiesRequest, result: NodeGetPropertiesResult, swift_reply: nodeProperties, phase: 1,
+    batch: read_only}
+  nodeSetProperty: {params: NodeSetPropertyRequest, result: NodeSetPropertyResult, swift_reply: nodePropertySet, phase: 1,
+    batch: undo}
+  nodeArrayAppend: {params: NodeArrayAppendRequest, result: NodeSetPropertyResult, swift_reply: nodePropertySet, phase: 1,
+    batch: undo}
+  nodeArrayRemove: {params: NodeArrayRemoveRequest, result: NodeSetPropertyResult, swift_reply: nodePropertySet, phase: 1,
+    batch: undo}
+  nodeGroupsSet: {params: NodeGroupsSetRequest, result: NodeGroupsResult, swift_reply: nodeGroups, phase: 1, batch: undo}
+  nodeDelete: {params: NodeDeleteRequest, result: NodeDeleteResult, swift_reply: nodeDeleted, phase: 1, batch: undo}
+  nodeDuplicate: {params: NodeDuplicateRequest, result: NodeCreateResult, swift_reply: nodeDuplicated, phase: 1, batch: undo}
+  nodeRename: {params: NodeRenameRequest, result: NodeCreateResult, swift_reply: nodeRenamed, phase: 1, batch: undo}
+  nodeMove: {params: NodeMoveRequest, result: NodeCreateResult, swift_reply: nodeMoved, phase: 1, batch: undo}
+  nodeCreate: {params: NodeCreateRequest, result: NodeCreateResult, swift_reply: nodeCreated, phase: 1, batch: undo}
+  nodeTransform2D: {params: NodeTransform2DRequest, result: NodeTransformResult, swift_reply: nodeTransformed, phase: 1, batch: undo}
+  nodeTransform3D: {params: NodeTransform3DRequest, result: NodeTransformResult, swift_reply: nodeTransformed, phase: 1, batch: undo}
+  projectDestinationList: {result: ProjectDestinationListResult, swift_reply: projectDestinations, phase: 2, batch: read_only}
+  projectRun: {params: ProjectRunRequest, result: ProjectRunResult, swift_reply: projectRun, phase: 2}
+  projectStop: {result: ProjectStopResult, swift_reply: projectStop, phase: 2}
+  exportInfo: {result: ExportInfoResult, swift_reply: exportInfo, phase: 4, batch: read_only}
+  exportPlatformList: {result: list<ExportPlatformInfo>, swift_reply: exportPlatforms, phase: 4, batch: read_only}
+  exportPresetList: {result: list<ExportPresetInfo>, swift_reply: exportPresets, phase: 4, batch: read_only}
+  exportPresetOptions: {params: ExportPresetIdentity, result: list<ExportOptionInfo>, swift_reply: exportOptions, phase: 4,
+    batch: read_only}
+  exportPresetAdd: {params: ExportPresetAddRequest, result: ExportMutationResult, swift_reply: exportMutation, phase: 4, batch: none}
+  exportPresetDuplicate: {params: ExportPresetIdentity, result: ExportMutationResult, swift_reply: exportMutation, phase: 4,
+    batch: none}
+  exportPresetRemove: {params: ExportPresetIdentity, result: ExportMutationResult, swift_reply: exportMutation, phase: 4,
+    batch: none}
+  exportPresetSetMetadata: {params: ExportPresetMetadataRequest, result: ExportMutationResult, swift_reply: exportMutation,
+    phase: 4, batch: none}
+  exportPresetSetOption: {params: ExportPresetOptionSetRequest, result: ExportMutationResult, swift_reply: exportMutation,
+    phase: 4, batch: none}
+  exportPresetSetRunnable: {params: ExportRunnableSetRequest, result: ExportMutationResult, swift_reply: exportMutation, phase: 4,
+    batch: none}
+  exportPresetSave: {result: ExportMutationResult, swift_reply: exportMutation, phase: 4, batch: none}
+  exportValidate: {params: ExportValidationRequest, result: ExportValidationResult, swift_reply: exportValidation, phase: 4}
+  exportExecute: {params: ExportExecuteRequest, result: ExportExecutionResult, swift_reply: exportExecution, phase: 4}
+  exportRunOptionList: {params: ExportPresetIdentity, result: list<ExportRunOptionInfo>, swift_reply: exportRunOptions, phase: 4,
+    batch: read_only}
+  exportRun: {params: ExportRunRequest, result: ExportRunResult, swift_reply: exportRunResult, phase: 4}
+  exportProgress: {result: list<ExportProgressInfo>, swift_reply: exportProgress, phase: 4}
+  exportCancel: {result: ExportCancelResult, swift_reply: exportCancel, phase: 4}
+  debugSessionList: {result: DebugSessionListResult, swift_reply: debugSessionList, phase: 2, batch: read_only}
+  debugSessionCurrent: {result: DebugSessionInfo, swift_reply: debugSession, phase: 2, batch: read_only}
+  debugSessionSelect: {params: DebugSessionTargetRequest, result: DebugSessionInfo, swift_reply: debugSession, phase: 2}
+  debugStatus: {params: DebugSessionTargetRequest, result: DebugSessionInfo, swift_reply: debugSession, phase: 2, batch: read_only}
+  debugRun: {params: DebugRunRequest, result: DebugRunResult, swift_reply: debugRun, phase: 2}
+  debugStop: {params: DebugSessionTargetRequest, result: DebugCommandResult, swift_reply: debugCommand, phase: 2}
+  debugPause: {params: DebugSessionTargetRequest, result: DebugCommandResult, swift_reply: debugCommand, phase: 2}
+  debugResume: {params: DebugSessionTargetRequest, result: DebugCommandResult, swift_reply: debugCommand, phase: 2}
+  debugStep: {params: DebugSessionTargetRequest, result: DebugCommandResult, swift_reply: debugCommand, phase: 2}
+  debugStepInto: {params: DebugSessionTargetRequest, result: DebugCommandResult, swift_reply: debugCommand, phase: 2}
+  debugStepOut: {params: DebugSessionTargetRequest, result: DebugCommandResult, swift_reply: debugCommand, phase: 2}
+  debugBreakpointSet: {params: DebugBreakpointRequest, result: DebugBreakpointResult, swift_reply: debugBreakpoint, phase: 2,
+    batch: none}
+  debugBreakpointClear: {params: DebugBreakpointRequest, result: DebugBreakpointResult, swift_reply: debugBreakpoint, phase: 2,
+    batch: none}
+  debugBreakpointList: {result: DebugBreakpointListResult, swift_reply: debugBreakpointList, phase: 2, batch: read_only}
+  debugStack: {params: DebugStackRequest, result: DebugStackResult, swift_reply: debugStack, phase: 2}
+  debugFrameVars: {params: DebugFrameVarsRequest, result: DebugFrameVarsResult, swift_reply: debugFrameVars, phase: 2}
+  debugEval: {params: DebugEvalRequest, result: DebugCommandResult, swift_reply: debugCommand, phase: 2}
+  debugConsole: {params: DebugConsoleRequest, result: DebugConsoleResult, swift_reply: debugConsole, phase: 1}
+  debugErrors: {result: DebugErrorsResult, swift_reply: debugErrors, phase: 2}
+  gameConsole: {params: GameConsoleRequest, result: DebugConsoleResult, swift_reply: gameConsole, phase: 2}
+  projectSettingGet: {params: ProjectSettingGetRequest, result: ProjectSettingResult, swift_reply: projectSetting, phase: 3,
+    batch: read_only}
+  projectSettingSet: {params: ProjectSettingSetRequest, result: ProjectSettingResult, swift_reply: projectSetting, phase: 3,
+    batch: none}
+  projectAutoloadList: {result: ProjectAutoloadListResult, swift_reply: projectAutoloads, phase: 3, batch: read_only}
+  projectAutoloadAdd: {params: ProjectAutoloadAddRequest, result: ProjectAutoloadMutationResult, swift_reply: projectAutoload,
+    phase: 3, batch: undo}
+  projectAutoloadRemove: {params: ProjectAutoloadRemoveRequest, result: ProjectAutoloadMutationResult, swift_reply: projectAutoload,
+    phase: 3, batch: undo}
+  projectShaderGlobalList: {result: ProjectShaderGlobalListResult, swift_reply: projectShaderGlobals, phase: 3, batch: read_only}
+  projectShaderGlobalGet: {params: ProjectShaderGlobalGetRequest, result: ProjectShaderGlobalEntry, swift_reply: projectShaderGlobal,
+    phase: 3, batch: read_only}
+  projectShaderGlobalAdd: {params: ProjectShaderGlobalAddRequest, result: ProjectShaderGlobalEntry, swift_reply: projectShaderGlobal,
+    phase: 3, batch: undo}
+  projectShaderGlobalSet: {params: ProjectShaderGlobalSetRequest, result: ProjectShaderGlobalEntry, swift_reply: projectShaderGlobal,
+    phase: 3, batch: undo}
+  projectShaderGlobalRemove: {params: ProjectShaderGlobalRemoveRequest, result: ProjectShaderGlobalEntry, swift_reply: projectShaderGlobal,
+    phase: 3, batch: undo}
+  projectTypes: {params: ProjectTypesRequest, result: ProjectTypesResult, swift_reply: projectTypes, phase: 3, batch: read_only}
+  eval: {params: EvalRequest, result: EvalResult, swift_reply: eval, phase: 0}
+  pathResolve: {params: PathResolveRequest, result: PathResolveResult, swift_reply: pathResolved, phase: 1, batch: read_only}
+  fileSend: {params: FileSendRequest, result: FileTransferResult, swift_reply: fileSent, phase: 1, batch: none}
+  fileGet: {params: FileGetRequest, result: FileTransferResult, swift_reply: fileGot, phase: 1}
+  fileSave: {params: FileSaveRequest, result: FileSaveResult, swift_reply: fileSaved, phase: 1, batch: none}
+  fileRead: {params: FileReadRequest, result: FileReadResult, swift_reply: fileRead, phase: 1, batch: read_only}
+  fileEdit: {params: FileEditRequest, result: FileEditResult, swift_reply: fileEdited, phase: 1, batch: none}
+  scriptCreate: {params: ScriptCreateRequest, result: ScriptCreateResult, swift_reply: scriptCreated, phase: 1, batch: none}
+  scriptPatch: {params: ScriptPatchRequest, result: ScriptPatchResult, swift_reply: scriptPatched, phase: 1, batch: none}
+  scriptAttach: {params: ScriptAttachRequest, result: ScriptAttachResult, swift_reply: scriptAttached, phase: 1, batch: undo}
+  scriptDetach: {params: ScriptDetachRequest, result: ScriptDetachResult, swift_reply: scriptDetached, phase: 1, batch: undo}
+  signalList: {params: SignalListRequest, result: SignalListResult, swift_reply: signalList, phase: 3, batch: read_only}
+  signalConnect: {params: SignalConnectionRequest, result: SignalConnectionResult, swift_reply: signalConnected, phase: 3,
+    batch: undo}
+  signalDisconnect: {params: SignalConnectionRequest, result: SignalConnectionResult, swift_reply: signalDisconnected, phase: 3,
+    batch: undo}
+  resourceInfo: {params: ResourceInfoRequest, result: ResourceInfoResult, swift_reply: resourceInfo, phase: 3, batch: read_only}
+  resourceSearch: {params: ResourceSearchRequest, result: ResourceSearchResult, swift_reply: resourceSearch, phase: 3, batch: read_only}
+  resourceLoad: {params: ResourceLoadRequest, result: ResourceLoadResult, swift_reply: resourceLoad, phase: 3, batch: read_only}
+  resourceSet: {params: ResourceSetRequest, result: ResourceSetResult, swift_reply: resourceSet, phase: 3, batch: undo}
+  resourceCreate: {params: ResourceCreateRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3,
+    batch: none}
+  resourceUpdate: {params: ResourceUpdateRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3,
+    batch: none}
+  resourceDelete: {params: ResourceDeleteRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3,
+    batch: none}
+  animationPlayerCreate: {params: AnimationPlayerCreateRequest, result: AnimationPlayerResult, swift_reply: animationPlayer,
+    phase: 3, batch: undo}
+  animationCreate: {params: AnimationCreateRequest, result: AnimationEntry, swift_reply: animation, phase: 3, batch: undo}
+  animationTrackAdd: {params: AnimationTrackAddRequest, result: AnimationTrackResult, swift_reply: animationTrack, phase: 3,
+    batch: undo}
+  animationKeyAdd: {params: AnimationKeyAddRequest, result: AnimationKeyResult, swift_reply: animationKey, phase: 3, batch: undo}
+  spriteFramesInfo: {params: SpriteFramesInfoRequest, result: SpriteFramesInfoResult, swift_reply: spriteFramesInfo, phase: 3,
+    batch: read_only}
+  spriteFramesAnimationList: {params: SpriteFramesInfoRequest, result: SpriteFramesAnimationListResult, swift_reply: spriteFramesAnimationList,
+    phase: 3, batch: read_only}
+  spriteFramesAnimationCreate: {params: SpriteFramesAnimationCreateRequest, result: SpriteFramesAnimationEntry, swift_reply: spriteFramesAnimation,
+    phase: 3, batch: undo}
+  spriteFramesAnimationDuplicate: {params: SpriteFramesAnimationDuplicateRequest, result: SpriteFramesAnimationEntry, swift_reply: spriteFramesAnimation,
+    phase: 3, batch: undo}
+  spriteFramesAnimationRemove: {params: SpriteFramesAnimationNameRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesAnimationRename: {params: SpriteFramesAnimationRenameRequest, result: SpriteFramesAnimationEntry, swift_reply: spriteFramesAnimation,
+    phase: 3, batch: undo}
+  spriteFramesAnimationClear: {params: SpriteFramesAnimationNameRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesAnimationClearAll: {params: SpriteFramesInfoRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesAnimationGet: {params: SpriteFramesAnimationNameRequest, result: SpriteFramesAnimationEntry, swift_reply: spriteFramesAnimation,
+    phase: 3, batch: read_only}
+  spriteFramesAnimationSet: {params: SpriteFramesAnimationSetRequest, result: SpriteFramesAnimationEntry, swift_reply: spriteFramesAnimation,
+    phase: 3, batch: undo}
+  spriteFramesFrameList: {params: SpriteFramesAnimationNameRequest, result: SpriteFramesFrameListResult, swift_reply: spriteFramesFrameList,
+    phase: 3, batch: read_only}
+  spriteFramesFrameGet: {params: SpriteFramesFrameIndexRequest, result: SpriteFramesFrameEntry, swift_reply: spriteFramesFrame,
+    phase: 3, batch: read_only}
+  spriteFramesFrameAdd: {params: SpriteFramesFrameAddRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesFrameAddEmpty: {params: SpriteFramesFrameAddEmptyRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesFrameAddSheet: {params: SpriteFramesFrameAddSheetRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesFrameSet: {params: SpriteFramesFrameSetRequest, result: SpriteFramesFrameEntry, swift_reply: spriteFramesFrame,
+    phase: 3, batch: undo}
+  spriteFramesFrameDuration: {params: SpriteFramesFrameDurationRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesFrameMove: {params: SpriteFramesFrameMoveRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesFrameRemove: {params: SpriteFramesFrameIndexesRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  spriteFramesFrameCopy: {params: SpriteFramesFrameCopyRequest, result: SpriteFramesMutationResult, swift_reply: spriteFramesMutation,
+    phase: 3, batch: undo}
+  animatedSpriteAssignFrames: {params: AnimatedSpriteAssignFramesRequest, result: AnimatedSpriteStateResult, swift_reply: animatedSpriteState,
+    phase: 3, batch: undo}
+  animatedSpriteGet: {params: AnimatedSpriteNodeRequest, result: AnimatedSpriteStateResult, swift_reply: animatedSpriteState,
+    phase: 3, batch: read_only}
+  animatedSpriteSet: {params: AnimatedSpriteSetRequest, result: AnimatedSpriteStateResult, swift_reply: animatedSpriteState,
+    phase: 3, batch: none}
+  animatedSpritePlay: {params: AnimatedSpritePlayRequest, result: AnimatedSpriteStateResult, swift_reply: animatedSpriteState,
+    phase: 3, batch: none}
+  animatedSpritePlayBackwards: {params: AnimatedSpriteNodeRequest, result: AnimatedSpriteStateResult, swift_reply: animatedSpriteState,
+    phase: 3, batch: none}
+  animatedSpritePause: {params: AnimatedSpriteNodeRequest, result: AnimatedSpriteStateResult, swift_reply: animatedSpriteState,
+    phase: 3, batch: none}
+  animatedSpriteStop: {params: AnimatedSpriteNodeRequest, result: AnimatedSpriteStateResult, swift_reply: animatedSpriteState,
+    phase: 3, batch: none}
+  tileSetInfo: {params: TileSetInfoRequest, result: TileSetInfoResult, swift_reply: tileSetInfo, phase: 3, batch: read_only}
+  tileSetSourceList: {params: TileSetSourceListRequest, result: TileSetSourceListResult, swift_reply: tileSetSourceList, phase: 3,
+    batch: read_only}
+  tileSetSourceAddAtlas: {params: TileSetSourceAddAtlasRequest, result: TileSetSourceResult, swift_reply: tileSetSource, phase: 3,
+    batch: undo}
+  tileSetSourceAddScenes: {params: TileSetSourceAddScenesRequest, result: TileSetSourceResult, swift_reply: tileSetSource,
+    phase: 3, batch: undo}
+  tileSetSourceRemove: {params: TileSetSourceRemoveRequest, result: TileSetSourceResult, swift_reply: tileSetSource, phase: 3,
+    batch: undo}
+  tileSetSourceGet: {params: TileSetSourceGetRequest, result: TileSetSourceGetResult, swift_reply: tileSetSourceGet, phase: 3,
+    batch: read_only}
+  tileSetSourceSet: {params: TileSetSourceSetRequest, result: TileSetSourceSetResult, swift_reply: tileSetSourceSet, phase: 3,
+    batch: undo}
+  tileSetSourceMerge: {params: TileSetSourceMergeRequest, result: TileSetSourceMergeResult, swift_reply: tileSetSourceMerge,
+    phase: 3, batch: undo}
+  tileSetTileList: {params: TileSetTileListRequest, result: TileSetTileListResult, swift_reply: tileSetTileList, phase: 3,
+    batch: read_only}
+  tileSetTileCreate: {params: TileSetTileCreateRequest, result: TileSetTileResult, swift_reply: tileSetTile, phase: 3, batch: undo}
+  tileSetTileRemove: {params: TileSetTileRemoveRequest, result: TileSetTileResult, swift_reply: tileSetTile, phase: 3, batch: undo}
+  tileSetTileMove: {params: TileSetTileMoveRequest, result: TileSetTileResult, swift_reply: tileSetTile, phase: 3, batch: undo}
+  tileSetTileGet: {params: TileSetTileGetRequest, result: TileSetTileGetResult, swift_reply: tileSetTileGet, phase: 3, batch: read_only}
+  tileSetTileSet: {params: TileSetTileSetRequest, result: TileSetTileSetResult, swift_reply: tileSetTileSet, phase: 3, batch: undo}
+  tileSetTileSetMany: {params: TileSetTileSetManyRequest, result: TileSetTileSetManyResult, swift_reply: tileSetTileSetMany,
+    phase: 3, batch: undo}
+  tileSetTileAutoCreate: {params: TileSetTileBulkRequest, result: TileSetTileBulkResult, swift_reply: tileSetTileBulk, phase: 3,
+    batch: undo}
+  tileSetTileAutoRemoveTransparent: {params: TileSetTileBulkRequest, result: TileSetTileBulkResult, swift_reply: tileSetTileBulk,
+    phase: 3, batch: undo}
+  tileSetTileCleanupOutsideTexture: {params: TileSetTileBulkRequest, result: TileSetTileBulkResult, swift_reply: tileSetTileBulk,
+    phase: 3, batch: undo}
+  tileSetAlternativeCreate: {params: TileSetAlternativeCreateRequest, result: TileSetTileResult, swift_reply: tileSetTile,
+    phase: 3, batch: undo}
+  tileSetAlternativeRemove: {params: TileSetAlternativeRemoveRequest, result: TileSetTileResult, swift_reply: tileSetTile,
+    phase: 3, batch: undo}
+  tileSetAlternativeRename: {params: TileSetAlternativeRenameRequest, result: TileSetTileResult, swift_reply: tileSetTile,
+    phase: 3, batch: undo}
+  tileSetSceneList: {params: TileSetSceneListRequest, result: TileSetSceneListResult, swift_reply: tileSetSceneList, phase: 3,
+    batch: read_only}
+  tileSetSceneAdd: {params: TileSetSceneAddRequest, result: TileSetSceneResult, swift_reply: tileSetScene, phase: 3, batch: undo}
+  tileSetSceneRemove: {params: TileSetSceneRemoveRequest, result: TileSetSceneResult, swift_reply: tileSetScene, phase: 3,
+    batch: undo}
+  tileSetSceneSet: {params: TileSetSceneSetRequest, result: TileSetSceneResult, swift_reply: tileSetScene, phase: 3, batch: undo}
+  tileSetProxyList: {params: TileSetProxyListRequest, result: TileSetProxyListResult, swift_reply: tileSetProxyList, phase: 3,
+    batch: read_only}
+  tileSetProxySetSource: {params: TileSetProxySourceSetRequest, result: TileSetProxyResult, swift_reply: tileSetProxy, phase: 3,
+    batch: undo}
+  tileSetProxySetCoords: {params: TileSetProxyCoordsSetRequest, result: TileSetProxyResult, swift_reply: tileSetProxy, phase: 3,
+    batch: undo}
+  tileSetProxySetAlternative: {params: TileSetProxyAlternativeSetRequest, result: TileSetProxyResult, swift_reply: tileSetProxy,
+    phase: 3, batch: undo}
+  tileSetProxyRemoveSource: {params: TileSetProxySourceRemoveRequest, result: TileSetProxyResult, swift_reply: tileSetProxy,
+    phase: 3, batch: undo}
+  tileSetProxyRemoveCoords: {params: TileSetProxyCoordsRemoveRequest, result: TileSetProxyResult, swift_reply: tileSetProxy,
+    phase: 3, batch: undo}
+  tileSetProxyRemoveAlternative: {params: TileSetProxyAlternativeRemoveRequest, result: TileSetProxyResult, swift_reply: tileSetProxy,
+    phase: 3, batch: undo}
+  tileSetProxyClear: {params: TileSetProxyClearRequest, result: TileSetProxyClearResult, swift_reply: tileSetProxyClear, phase: 3,
+    batch: undo}
+  tileSetProxyCleanup: {params: TileSetProxyClearRequest, result: TileSetProxyClearResult, swift_reply: tileSetProxyClear,
+    phase: 3, batch: undo}
+  tileSetProxyMap: {params: TileSetProxyMapRequest, result: TileSetProxyMapResult, swift_reply: tileSetProxyMap, phase: 3,
+    batch: read_only}
+  tileMapCellGet: {params: TileMapCellGetRequest, result: TileMapCellEntry, swift_reply: tileMapCell, phase: 3, batch: read_only}
+  tileMapCellSet: {params: TileMapCellSetRequest, result: TileMapCellEntry, swift_reply: tileMapCell, phase: 3, batch: undo}
+  tileMapCellErase: {params: TileMapCellGetRequest, result: TileMapCellEntry, swift_reply: tileMapCell, phase: 3, batch: undo}
+  tileMapCellList: {params: TileMapCellListRequest, result: TileMapCellListResult, swift_reply: tileMapCellList, phase: 3,
+    batch: read_only}
+  tileMapDrawPaint: {params: TileMapDrawPaintRequest, result: TileMapDrawResult, swift_reply: tileMapDraw, phase: 3, batch: undo}
+  tileMapDrawLine: {params: TileMapDrawLineRequest, result: TileMapDrawResult, swift_reply: tileMapDraw, phase: 3, batch: undo}
+  tileMapDrawRect: {params: TileMapDrawRectRequest, result: TileMapDrawResult, swift_reply: tileMapDraw, phase: 3, batch: undo}
+  tileMapDrawBucket: {params: TileMapDrawBucketRequest, result: TileMapDrawResult, swift_reply: tileMapDraw, phase: 3, batch: undo}
+  tileMapSelectionGet: {params: TileMapSelectionGetRequest, result: TileMapSelectionResult, swift_reply: tileMapSelection,
+    phase: 3, batch: read_only}
+  tileMapSelectionSet: {params: TileMapSelectionSetRequest, result: TileMapSelectionResult, swift_reply: tileMapSelection,
+    phase: 3, batch: none}
+  tileMapSelectionClear: {params: TileMapSelectionGetRequest, result: TileMapSelectionResult, swift_reply: tileMapSelection,
+    phase: 3, batch: none}
+  tileMapSelectionPick: {params: TileMapSelectionPickRequest, result: TileMapSelectionResult, swift_reply: tileMapSelection,
+    phase: 3, batch: none}
+  tileMapSelectionMove: {params: TileMapSelectionMoveRequest, result: TileMapSelectionResult, swift_reply: tileMapSelection,
+    phase: 3, batch: undo}
+  tileMapPatternList: {params: TileMapPatternListRequest, result: TileMapPatternListResult, swift_reply: tileMapPatternList,
+    phase: 3, batch: read_only}
+  tileMapPatternAddFromSelection: {params: TileMapPatternAddFromSelectionRequest, result: TileMapPatternResult, swift_reply: tileMapPattern,
+    phase: 3, batch: undo}
+  tileMapPatternRemove: {params: TileMapPatternRemoveRequest, result: TileMapPatternResult, swift_reply: tileMapPattern, phase: 3,
+    batch: undo}
+  tileMapPatternPaint: {params: TileMapPatternPaintRequest, result: TileMapPatternResult, swift_reply: tileMapPattern, phase: 3,
+    batch: undo}
+  tileMapPatternTransform: {params: TileMapPatternTransformRequest, result: TileMapPatternResult, swift_reply: tileMapPattern,
+    phase: 3, batch: undo}
+  tileMapTerrainList: {params: TileMapTerrainListRequest, result: TileMapTerrainListResult, swift_reply: tileMapTerrainList,
+    phase: 3, batch: read_only}
+  tileMapTerrainPaint: {params: TileMapTerrainPaintRequest, result: TileMapTerrainDrawResult, swift_reply: tileMapTerrainDraw,
+    phase: 3, batch: undo}
+  tileMapTerrainLine: {params: TileMapTerrainLineRequest, result: TileMapTerrainDrawResult, swift_reply: tileMapTerrainDraw,
+    phase: 3, batch: undo}
+  tileMapTerrainRect: {params: TileMapTerrainRectRequest, result: TileMapTerrainDrawResult, swift_reply: tileMapTerrainDraw,
+    phase: 3, batch: undo}
+  tileMapTerrainBucket: {params: TileMapTerrainBucketRequest, result: TileMapTerrainDrawResult, swift_reply: tileMapTerrainDraw,
+    phase: 3, batch: undo}
+  tileMapSettingsGet: {result: TileMapSettingsResult, swift_reply: tileMapSettings, phase: 3, batch: read_only}
+  tileMapSettingsSet: {params: TileMapSettingsSetRequest, result: TileMapSettingsResult, swift_reply: tileMapSettings, phase: 3,
+    batch: none}
+  tileMapConvert: {params: TileMapConvertRequest, result: TileMapConvertResult, swift_reply: tileMapConvert, phase: 3, batch: none}
+  exportPresetCommonSettings: {params: ExportPresetIdentity, result: ExportPresetCommonSettings, swift_reply: exportPresetCommonSettings,
+    phase: 4, batch: read_only}
+  exportPresetEffectiveFeatures: {params: ExportEffectiveFeaturesRequest, result: ExportEffectiveFeatures, swift_reply: exportPresetEffectiveFeatures,
+    phase: 4, batch: read_only}
+  gameStatus: {params: GameTargetRequest, result: GameStatusResult, swift_reply: gameStatus, phase: 2, batch: read_only}
+  gameTree: {params: GameTreeRequest, result: GameTreeResult, swift_reply: gameTree, phase: 2, batch: read_only}
+  gameNode: {params: GameNodeRequest, result: GameNodeResult, swift_reply: gameNode, phase: 2, batch: read_only}
+  gameUIList: {params: GameUIListRequest, result: GameUIListResult, swift_reply: gameUIList, phase: 2, batch: read_only}
+  gameInput: {params: GameInputRequest, result: GameInputResult, swift_reply: gameInput, phase: 2}
+  gameActions: {params: GameActionsRequest, result: GameActionsResult, swift_reply: gameActions, phase: 2, batch: read_only}
+  gameEval: {params: GameEvalRequest, result: GameEvalResult, swift_reply: gameEval, phase: 2}
+  gamePerf: {params: GamePerfRequest, result: GamePerfResult, swift_reply: gamePerf, phase: 2, batch: read_only}
+  testList: {params: TestListRequest, result: TestListResult, swift_reply: testList, phase: 2, batch: read_only}
+  testRun: {params: TestRunRequest, result: TestRunResult, swift_reply: testRun, phase: 2}
+  testLast: {result: TestRunResult, swift_reply: testRun, phase: 2}
+  batch: {params: BatchRequest, result: BatchResult, swift_reply: batch, phase: 1}
+  inputMapList: {params: InputMapListRequest, result: InputMapListResult, swift_reply: inputMapList, phase: 3, batch: read_only}
+  inputMapActionAdd: {params: InputMapActionAddRequest, result: InputMapActionResult, swift_reply: inputMapAction, phase: 3,
+    batch: undo}
+  inputMapActionRemove: {params: InputMapActionNameRequest, result: InputMapRemoveResult, swift_reply: inputMapRemoved, phase: 3,
+    batch: undo}
+  inputMapActionRename: {params: InputMapActionRenameRequest, result: InputMapActionResult, swift_reply: inputMapAction, phase: 3,
+    batch: undo}
+  inputMapDeadzone: {params: InputMapDeadzoneRequest, result: InputMapActionResult, swift_reply: inputMapAction, phase: 3,
+    batch: undo}
+  inputMapBind: {params: InputMapBindRequest, result: InputMapActionResult, swift_reply: inputMapAction, phase: 3, batch: undo}
+  inputMapUnbind: {params: InputMapUnbindRequest, result: InputMapActionResult, swift_reply: inputMapAction, phase: 3, batch: undo}
+  fileSearch: {params: FileSearchRequest, result: FileSearchResult, swift_reply: fileSearch, phase: 1, batch: read_only}
+  fileScan: {params: FileScanRequest, result: FileScanResult, swift_reply: fileScan, phase: 1, batch: none}
+  fileReimport: {params: FileReimportRequest, result: FileReimportResult, swift_reply: fileReimport, phase: 1, batch: none}
+  scriptCheck: {params: ScriptCheckRequest, result: ScriptCheckResult, swift_reply: scriptCheck, phase: 1, batch: read_only}
+  scriptOutline: {params: ScriptOutlineRequest, result: ScriptOutlineResult, swift_reply: scriptOutline, phase: 1, batch: read_only}
+  animationList: {params: AnimationListRequest, result: AnimationListResult, swift_reply: animationList, phase: 3, batch: read_only}
+  animationGet: {params: AnimationGetRequest, result: AnimationDetailResult, swift_reply: animationDetail, phase: 3, batch: read_only}
+  animationDelete: {params: AnimationNameRequest, result: AnimationDeleteResult, swift_reply: animationDeleted, phase: 3,
+    batch: undo}
+  animationValidate: {params: AnimationValidateRequest, result: AnimationValidateResult, swift_reply: animationValidate, phase: 3,
+    batch: read_only}
+  animationTrackAddProperty: {params: AnimationPropertyTrackRequest, result: AnimationTrackResult, swift_reply: animationTrack,
+    phase: 3, batch: undo}
+  animationTrackAddMethod: {params: AnimationMethodTrackRequest, result: AnimationTrackResult, swift_reply: animationTrack,
+    phase: 3, batch: undo}
+  animationAutoplay: {params: AnimationAutoplayRequest, result: AnimationAutoplayResult, swift_reply: animationAutoplay, phase: 3,
+    batch: undo}
+  animationPreview: {params: AnimationPreviewRequest, result: AnimationPreviewResult, swift_reply: animationPreview, phase: 3,
+    batch: none}
+  animationTween: {params: AnimationTweenRequest, result: AnimationDetailResult, swift_reply: animationDetail, phase: 3, batch: undo}
+  animationPreset: {params: AnimationPresetRequest, result: AnimationDetailResult, swift_reply: animationDetail, phase: 3,
+    batch: undo}
+  classInfo: {params: ClassInfoRequest, result: ClassInfoResult, swift_reply: classInfo, phase: 3, batch: read_only}
+  gridMapCellGet: {params: GridMapCellRequest, result: GridMapCellResult, swift_reply: gridMapCell, phase: 3, batch: read_only}
+  gridMapCellSet: {params: GridMapCellSetRequest, result: GridMapCellResult, swift_reply: gridMapCell, phase: 3, batch: undo}
+  gridMapFill: {params: GridMapFillRequest, result: GridMapCellsResult, swift_reply: gridMapCells, phase: 3, batch: undo}
+  gridMapClear: {params: GridMapPathRequest, result: GridMapCellsResult, swift_reply: gridMapCells, phase: 3, batch: undo}
+  gridMapUsed: {params: GridMapUsedRequest, result: GridMapCellsResult, swift_reply: gridMapCells, phase: 3, batch: read_only}
+  gridMapLibrary: {params: GridMapPathRequest, result: GridMapLibraryResult, swift_reply: gridMapLibrary, phase: 3, batch: read_only}
+  gridMapOrient: {params: GridMapOrientRequest, result: GridMapCellsResult, swift_reply: gridMapCells, phase: 3, batch: undo}
+  editorUndo: {params: EditorHistoryRequest, result: EditorHistoryResult, swift_reply: editorUndo, phase: 1, batch: none}
+  editorRedo: {params: EditorHistoryRequest, result: EditorHistoryResult, swift_reply: editorRedo, phase: 1, batch: none}
+  uiAnchor: {params: UIAnchorRequest, result: UIAnchorResult, swift_reply: uiAnchor, phase: 3, batch: undo}
+  uiText: {params: UITextRequest, result: NodeSetPropertyResult, swift_reply: nodePropertySet, phase: 3, batch: undo}
+  uiBuild: {params: UIBuildRequest, result: UIBuildResult, swift_reply: uiBuild, phase: 3, batch: undo}
+  uiDraw: {params: UIDrawRequest, result: UIDrawResult, swift_reply: uiDraw, phase: 3, batch: none}
+  themeSet: {params: ThemeSetRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3, batch: none}
+  themeStyleBox: {params: ThemeStyleBoxRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3, batch: none}
+  themeApply: {params: ThemeApplyRequest, result: ResourceSetResult, swift_reply: resourceSet, phase: 3, batch: undo}
+  materialCreate: {params: MaterialCreateRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3,
+    batch: none}
+  materialInfo: {params: ResourceLoadRequest, result: MaterialInfoResult, swift_reply: materialInfo, phase: 3, batch: read_only}
+  materialAssign: {params: MaterialAssignRequest, result: ResourceSetResult, swift_reply: resourceSet, phase: 3, batch: undo}
+  particlesCreate: {params: ParticlesCreateRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: undo}
+  particlesConfigure: {params: ParticlesConfigureRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3,
+    batch: undo}
+  particlesDrawPass: {params: ParticlesDrawPassRequest, result: ResourceSetResult, swift_reply: resourceSet, phase: 3, batch: undo}
+  particlesRestart: {params: AnimatedSpriteNodeRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: none}
+  particlesInfo: {params: AnimatedSpriteNodeRequest, result: ParticlesInfoResult, swift_reply: particlesInfo, phase: 3, batch: read_only}
+  cameraCreate: {params: CameraCreateRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: undo}
+  cameraSet: {params: CameraSetRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: undo}
+  cameraFollow: {params: CameraFollowRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: undo}
+  cameraCurrent: {params: AnimatedSpriteNodeRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: undo}
+  cameraList: {result: CameraListResult, swift_reply: cameraList, phase: 3, batch: read_only}
+  audioCreate: {params: AudioCreateRequest, result: AudioCreateResult, swift_reply: audioCreate, phase: 3, batch: undo}
+  audioPreview: {params: AudioPreviewRequest, result: AudioPreviewResult, swift_reply: audioPreview, phase: 3, batch: none}
+  audioList: {params: FileSearchRequest, result: AudioListResult, swift_reply: audioList, phase: 3, batch: read_only}
+  csgCreate: {params: CSGCreateRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: undo}
+  csgOperation: {params: CSGOperationRequest, result: WorkflowNodeResult, swift_reply: workflowNode, phase: 3, batch: undo}
+  curveSet: {params: CurveSetRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3, batch: none}
+  environmentCreate: {params: EnvironmentCreateRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3,
+    batch: none}
+  gradientTextureCreate: {params: GradientTextureRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3,
+    batch: none}
+  noiseTextureCreate: {params: NoiseTextureRequest, result: ResourceMutationResult, swift_reply: resourceMutation, phase: 3,
+    batch: none}
+  resourceInline: {params: ResourceInlineRequest, result: ResourceSetResult, swift_reply: resourceSet, phase: 3, batch: undo}
+  nodeFitShape: {params: NodeFitShapeRequest, result: NodeFitShapeResult, swift_reply: nodeFitShape, phase: 1, batch: undo}
+  tileSetExportImage: {params: TileSetExportImageRequest, result: TileSetExportImageResult, swift_reply: tileSetExportImage,
+    phase: 3}
+  sceneReload: {params: SceneReloadRequest, result: SceneCurrentNameResult, swift_reply: sceneActivated, phase: 1, batch: none}
+  debugConsoleClear: {params: DebugConsoleClearRequest, result: DebugConsoleClearResult, swift_reply: debugConsoleCleared,
+    phase: 1, batch: none}
+  editorQuit: {params: EditorQuitRequest, result: EditorQuitResult, swift_reply: editorQuit, phase: 0}
+  editorDialogClose: {params: EditorDialogCloseRequest, result: EditorDialogCloseResult, swift_reply: editorDialogClosed,
+    phase: 1}
+  resourceInspect: {params: ResourceInspectRequest, result: ResourceInspectResult, swift_reply: resourceInspect,
+    phase: 3, batch: read_only}
+  nodeGenerateCollision: {params: NodeGenerateCollisionRequest, result: NodeGenerateCollisionResult,
+    swift_reply: nodeGenerateCollision, phase: 1, batch: undo}
+  uiOverride: {params: UIOverrideRequest, result: UIOverrideResult, swift_reply: uiOverride, phase: 3, batch: undo}
+  navigationBake: {params: NavigationBakeRequest, result: NavigationBakeResult, swift_reply: navigationBake,
+    phase: 3, batch: undo}
+  navigationPath: {params: NavigationPathRequest, result: NavigationPathResult, swift_reply: navigationPath,
+    phase: 3, batch: read_only}
+  shaderCreate: {params: ShaderCreateRequest, result: ShaderWriteResult, swift_reply: shaderWrite, phase: 3, batch: none}
+  shaderGet: {params: ShaderGetRequest, result: ShaderInfoResult, swift_reply: shaderInfo, phase: 3, batch: read_only}
+  shaderPatch: {params: ShaderPatchRequest, result: ShaderWriteResult, swift_reply: shaderWrite, phase: 3, batch: none}
+  shaderValidate: {params: ShaderValidateRequest, result: ShaderValidateResult, swift_reply: shaderValidate,
+    phase: 3, batch: read_only}
+  visualShaderCreate: {params: VisualShaderCreateRequest, result: VisualShaderInfoResult, swift_reply: visualShaderInfo,
+    phase: 3, batch: none}
+  visualShaderGet: {params: VisualShaderGetRequest, result: VisualShaderInfoResult, swift_reply: visualShaderInfo,
+    phase: 3, batch: read_only}
+  visualShaderEdit: {params: VisualShaderEditRequest, result: VisualShaderInfoResult, swift_reply: visualShaderInfo,
+    phase: 3, batch: none}
+  visualShaderNodeTypes: {params: VisualShaderNodeTypesRequest, result: VisualShaderNodeTypesResult,
+    swift_reply: visualShaderNodeTypes, phase: 3, batch: read_only}
+  gameFrame: {params: GameFrameRequest, result: GameFrameResult, swift_reply: gameFrame, phase: 2}
+  hello: {params: HelloRequest, result: InstanceInfo, phase: 0, origin: xo}
+  subscribe: {params: SubscribeRequest, result: SubscribeResult, phase: 0, origin: xo}
+  unsubscribe: {params: SubscribeRequest, result: SubscribeResult, phase: 0, origin: xo}
+notifications:
+  output: {params: DebugConsoleResult, phase: 1, doc: 'New Output log entries, once per frame that has new entries. `cursor`
+      is the newest entry, the same cursor as `debugConsole`. Needs Godot 4.5+ (the Logger API).'}
+  game_status: {params: GameStatusResult, phase: 2, doc: 'The game state changed (stopped, launching, live, at-break).
+      The editor sends one notification when a client subscribes, then one for each change. `frame` is not set.'}

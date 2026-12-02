@@ -1,0 +1,20 @@
+[configuration]
+
+entry_symbol = "xo_library_init"
+compatibility_minimum = "4.4"
+reloadable = false
+
+[libraries]
+
+macos.debug.arm64 = "res://addons/xo/bin/libxo.macos.template_debug.arm64.dylib"
+macos.release.arm64 = "res://addons/xo/bin/libxo.macos.template_debug.arm64.dylib"
+macos.debug.x86_64 = "res://addons/xo/bin/libxo.macos.template_debug.x86_64.dylib"
+macos.release.x86_64 = "res://addons/xo/bin/libxo.macos.template_debug.x86_64.dylib"
+linux.debug.x86_64 = "res://addons/xo/bin/libxo.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/xo/bin/libxo.linux.template_debug.x86_64.so"
+linux.debug.arm64 = "res://addons/xo/bin/libxo.linux.template_debug.arm64.so"
+linux.release.arm64 = "res://addons/xo/bin/libxo.linux.template_debug.arm64.so"
+windows.debug.x86_64 = "res://addons/xo/bin/libxo.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/xo/bin/libxo.windows.template_debug.x86_64.dll"
+windows.debug.arm64 = "res://addons/xo/bin/libxo.windows.template_debug.arm64.dll"
+windows.release.arm64 = "res://addons/xo/bin/libxo.windows.template_debug.arm64.dll"

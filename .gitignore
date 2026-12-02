@@ -1,0 +1,9 @@
+build/
+build-*/
+dist/
+/third_party/godot-cpp/
+tests/fixtures/projects/*/addons/xo/
+tests/fixtures/projects/*/.godot/
+__pycache__/
+.DS_Store
+.godot-bin/

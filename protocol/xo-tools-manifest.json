@@ -1,0 +1,5765 @@
+{
+  "format_version": 1,
+  "namespaces": [
+    {
+      "name": "xo.animation",
+      "description": "Inspect and control AnimationPlayer nodes, tracks, keys, and editor previews.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.audio",
+      "description": "Inspect and control audio nodes, streams, and previews.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.batch",
+      "description": "Inspect and control validated sequences of editor requests.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Use a batch for a coherent ordered edit sequence. Defaults are rollback_on_failure true, stop_on_failure true, dry_run false, and strict false. Inspect rollback_scope after failure."
+    },
+    {
+      "name": "xo.camera",
+      "description": "Inspect and control scene cameras and their settings.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.csg",
+      "description": "Inspect and control CSG shapes and operations.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.debug",
+      "description": "Inspect and control debug sessions, breakpoints, frames, and console output.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.editor",
+      "description": "Inspect and control editor state, selection, modes, history, and screenshots.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits. Image results contain image blocks; call image(block) and do not print their base64 data."
+    },
+    {
+      "name": "xo.eval",
+      "description": "Inspect and control GDScript evaluation in the editor.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits. The typed interface uses a 10-second default deadline and a 60-second maximum."
+    },
+    {
+      "name": "xo.export",
+      "description": "Inspect and control Godot export presets and export options.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys."
+    },
+    {
+      "name": "xo.file",
+      "description": "Inspect and control project files, transfers, scans, and reimports.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.game",
+      "description": "Inspect and control the live game tree, runtime properties, input, and performance.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits. Omitted target session_id uses the current debug session. Runtime calls use the game transport. Read returned status before you send input."
+    },
+    {
+      "name": "xo.gridmap",
+      "description": "Inspect and control GridMap cells, orientations, and mesh libraries.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.inputmap",
+      "description": "Inspect and control project input actions and bindings.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.instance",
+      "description": "Inspect and control the current Godot editor instance.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.material",
+      "description": "Inspect and control material resources and assignments.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.navigation",
+      "description": "Bake navigation regions and query navigation paths.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.node",
+      "description": "Inspect and control scene nodes, properties, groups, and transforms.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.particles",
+      "description": "Inspect and control particle emitters, process materials, and draw passes.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.path",
+      "description": "Inspect and control Godot and local path resolution.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.project",
+      "description": "Inspect and control project settings, autoloads, types, and run destinations.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.resource",
+      "description": "Inspect and control saved and inline resources, curves, textures, and environments.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.scene",
+      "description": "Inspect and control scene files, open tabs, scene trees, and scene saves.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.script",
+      "description": "Inspect and control script files, attachments, patches, diagnostics, and outlines.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.shader",
+      "description": "Create, read, validate and patch .gdshader and .gdshaderinc source files.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.signal",
+      "description": "Inspect and control node signals and connections.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.spriteframes",
+      "description": "Inspect and control SpriteFrames resources and AnimatedSprite nodes.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits. Supply either target.resource_path or target.node_path. Inspect the target resource before you edit it."
+    },
+    {
+      "name": "xo.test",
+      "description": "Inspect and control project test suites and their results.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.theme",
+      "description": "Inspect and control Control themes and style boxes.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.tilemap",
+      "description": "Inspect and control TileMapLayer cells, selections, patterns, and terrains.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    },
+    {
+      "name": "xo.tileset",
+      "description": "Inspect and control TileSet sources, atlas tiles, scene tiles, and proxy mappings.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits. Supply either target.resource_path or target.node_path. Inspect the target resource before you edit it."
+    },
+    {
+      "name": "xo.ui",
+      "description": "Inspect and control Control anchors, text, node trees, and vector drawing.",
+      "instructions": "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."
+    }
+  ],
+  "exclusions": [
+    {
+      "method": "hello",
+      "reason": "Transport handshake managed automatically by InstanceSession."
+    },
+    {
+      "method": "subscribe",
+      "reason": "Transport event stream subscription managed by the host client."
+    },
+    {
+      "method": "unsubscribe",
+      "reason": "Transport event stream unsubscription managed by the host client."
+    }
+  ],
+  "tools": [
+    {
+      "name": "xo_activate",
+      "method": "activate",
+      "namespace": "xo.instance",
+      "effect": "state_change",
+      "description": "Bring the target Godot editor window to the foreground.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "activate"
+      ]
+    },
+    {
+      "name": "xo_animation_autoplay",
+      "method": "animationAutoplay",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Set or clear the animation that plays automatically.",
+      "argument_help": {
+        "animation": "Animation name. Omit or supply null to clear autoplay.",
+        "player_path": "Absolute AnimationPlayer path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation autoplay"
+      ]
+    },
+    {
+      "name": "xo_animation_create",
+      "method": "animationCreate",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Create an animation in an AnimationPlayer.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "length": "Animation length in seconds.",
+        "loop": "Enable linear looping.",
+        "loop_mode": "none, linear, or pingpong. Overrides loop.",
+        "overwrite": "Replace the animation if it already exists.",
+        "player_path": "Absolute AnimationPlayer path in the active scene."
+      },
+      "defaults": {
+        "length": 1.0,
+        "loop": false,
+        "overwrite": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation create"
+      ]
+    },
+    {
+      "name": "xo_animation_delete",
+      "method": "animationDelete",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Delete an animation.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "player_path": "Absolute AnimationPlayer path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation delete"
+      ]
+    },
+    {
+      "name": "xo_animation_get",
+      "method": "animationGet",
+      "namespace": "xo.animation",
+      "effect": "read",
+      "description": "Show an animation and its tracks; include_keys adds the keys.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "player_path": "Absolute AnimationPlayer path in the active scene."
+      },
+      "defaults": {
+        "include_keys": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation get"
+      ]
+    },
+    {
+      "name": "xo_animation_key_add",
+      "method": "animationKeyAdd",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Insert a key into an animation track.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "player_path": "Absolute AnimationPlayer path in the active scene.",
+        "time": "Key time in seconds.",
+        "track_index": "Zero-based track index.",
+        "transition": "Godot key transition.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "transition": 1.0
+      },
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation key add"
+      ]
+    },
+    {
+      "name": "xo_animation_list",
+      "method": "animationList",
+      "namespace": "xo.animation",
+      "effect": "read",
+      "description": "List the animations of an AnimationPlayer.",
+      "argument_help": {
+        "player_path": "Absolute AnimationPlayer path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation list"
+      ]
+    },
+    {
+      "name": "xo_animation_player_create",
+      "method": "animationPlayerCreate",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Create an AnimationPlayer node.",
+      "argument_help": {
+        "parent_path": "Absolute parent node path in the active scene."
+      },
+      "defaults": {
+        "player_name": "AnimationPlayer"
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation player create"
+      ]
+    },
+    {
+      "name": "xo_animation_preset",
+      "method": "animationPreset",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Create a fade-in, fade-out, slide, shake, or pulse animation for a node.",
+      "argument_help": {
+        "amount": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "animation": "Animation name.",
+        "duration": "Duration in seconds.",
+        "loop_mode": "Loop mode: none, linear, or pingpong.",
+        "overwrite": "Replace the animation if it already exists.",
+        "player_path": "Absolute AnimationPlayer path in the active scene.",
+        "preset": "fade-in, fade-out, slide, shake, or pulse."
+      },
+      "defaults": {
+        "duration": 0.5,
+        "overwrite": false
+      },
+      "variant_fields": [
+        "amount"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation preset"
+      ]
+    },
+    {
+      "name": "xo_animation_preview",
+      "method": "animationPreview",
+      "namespace": "xo.animation",
+      "effect": "protected_operation",
+      "description": "Play, pause, or stop an animation in the editor viewport.",
+      "argument_help": {
+        "action": "play, pause, or stop. An omitted animation uses the current animation."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation preview"
+      ]
+    },
+    {
+      "name": "xo_animation_track_add",
+      "method": "animationTrackAdd",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Add a track to an animation.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "player_path": "Absolute AnimationPlayer path in the active scene.",
+        "property": "Property name for value tracks."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation track add"
+      ]
+    },
+    {
+      "name": "xo_animation_track_add_method",
+      "method": "animationTrackAddMethod",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Add a method-call track with all of its calls in one step.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "calls": "JSON array of calls.",
+        "calls[].args[]": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "player_path": "Absolute AnimationPlayer path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "calls[].args[]"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation track add-method"
+      ]
+    },
+    {
+      "name": "xo_animation_track_add_property",
+      "method": "animationTrackAddProperty",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Add a value track with all of its keys in one step.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "interpolation": "Interpolation: nearest, linear, or cubic.",
+        "keys": "JSON array of keys.",
+        "keys[].value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "player_path": "Absolute AnimationPlayer path in the active scene.",
+        "property": "Property to animate, such as position or modulate.",
+        "update_mode": "Value update mode: continuous, discrete, or capture."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "keys[].value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation track add-property"
+      ]
+    },
+    {
+      "name": "xo_animation_tween",
+      "method": "animationTween",
+      "namespace": "xo.animation",
+      "effect": "undoable_change",
+      "description": "Create a multi-track animation from tween-style steps.",
+      "argument_help": {
+        "animation": "Animation name.",
+        "length": "Animation length; defaults to the end of the last step.",
+        "loop_mode": "Loop mode: none, linear, or pingpong.",
+        "overwrite": "Replace the animation if it already exists.",
+        "player_path": "Absolute AnimationPlayer path in the active scene.",
+        "steps[].from": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "steps[].to": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "overwrite": false
+      },
+      "variant_fields": [
+        "steps[].from",
+        "steps[].to"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation tween"
+      ]
+    },
+    {
+      "name": "xo_animation_validate",
+      "method": "animationValidate",
+      "namespace": "xo.animation",
+      "effect": "read",
+      "description": "Report tracks whose node paths or properties do not resolve.",
+      "argument_help": {
+        "animation": "Animation name; all animations when omitted.",
+        "player_path": "Absolute AnimationPlayer path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "animation validate"
+      ]
+    },
+    {
+      "name": "xo_audio_create",
+      "method": "audioCreate",
+      "namespace": "xo.audio",
+      "effect": "undoable_change",
+      "description": "Create an AudioStreamPlayer (1d), AudioStreamPlayer2D, or AudioStreamPlayer3D.",
+      "argument_help": {
+        "autoplay": "Play automatically.",
+        "bus": "Audio bus name.",
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "autoplay": false,
+        "dimension": "1d",
+        "properties": {}
+      },
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "audio create"
+      ]
+    },
+    {
+      "name": "xo_audio_list",
+      "method": "audioList",
+      "namespace": "xo.audio",
+      "effect": "read",
+      "description": "List the project's audio streams with their durations.",
+      "argument_help": {
+        "limit": "Maximum files.",
+        "path": "Case-insensitive path substring."
+      },
+      "defaults": {
+        "extensions": [],
+        "limit": 200
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "audio list"
+      ]
+    },
+    {
+      "name": "xo_audio_preview",
+      "method": "audioPreview",
+      "namespace": "xo.audio",
+      "effect": "state_change",
+      "description": "Play or stop an audio stream in the editor.",
+      "argument_help": {
+        "action": "play or stop."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "audio preview"
+      ]
+    },
+    {
+      "name": "xo_batch",
+      "method": "batch",
+      "namespace": "xo.batch",
+      "effect": "read",
+      "description": "Run several xo commands as one operation, validated first and rolled back on failure.",
+      "argument_help": {
+        "dry_run": "Validate the steps without executing anything.",
+        "strict": "Refuse steps whose effects could not be rolled back."
+      },
+      "defaults": {
+        "dry_run": false,
+        "rollback_on_failure": true,
+        "stop_on_failure": true,
+        "strict": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "batch"
+      ]
+    },
+    {
+      "name": "xo_camera_create",
+      "method": "cameraCreate",
+      "namespace": "xo.camera",
+      "effect": "undoable_change",
+      "description": "Create a Camera2D or Camera3D.",
+      "argument_help": {
+        "preset": "top-down, platformer, cinematic, or action.",
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "make_current": false,
+        "properties": {}
+      },
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "camera create"
+      ]
+    },
+    {
+      "name": "xo_camera_current",
+      "method": "cameraCurrent",
+      "namespace": "xo.camera",
+      "effect": "undoable_change",
+      "description": "Make a camera the current one.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "camera current"
+      ]
+    },
+    {
+      "name": "xo_camera_follow",
+      "method": "cameraFollow",
+      "namespace": "xo.camera",
+      "effect": "undoable_change",
+      "description": "Reparent a camera under a target node so it follows it.",
+      "argument_help": {
+        "smoothing": "Camera2D position smoothing speed."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "camera follow"
+      ]
+    },
+    {
+      "name": "xo_camera_list",
+      "method": "cameraList",
+      "namespace": "xo.camera",
+      "effect": "read",
+      "description": "List cameras in the edited scene.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "camera list"
+      ]
+    },
+    {
+      "name": "xo_camera_set",
+      "method": "cameraSet",
+      "namespace": "xo.camera",
+      "effect": "undoable_change",
+      "description": "Configure limits, smoothing, drag margins (2D) or fov, near, far, projection (3D).",
+      "argument_help": {
+        "far": "Camera3D far plane.",
+        "fov": "Camera3D field of view in degrees.",
+        "limits": "Camera2D limits as an array of four numbers: left, top, right, bottom.",
+        "near": "Camera3D near plane.",
+        "projection": "Camera3D projection: perspective, orthogonal, or frustum.",
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "smoothing": "Camera2D position smoothing speed (0 disables)."
+      },
+      "defaults": {
+        "properties": {}
+      },
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "camera set"
+      ]
+    },
+    {
+      "name": "xo_csg_create",
+      "method": "csgCreate",
+      "namespace": "xo.csg",
+      "effect": "undoable_change",
+      "description": "Create a CSG box, sphere, cylinder, torus, polygon, or mesh node.",
+      "argument_help": {
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "shape": "box, sphere, cylinder, torus, polygon, or mesh."
+      },
+      "defaults": {
+        "properties": {}
+      },
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "csg create"
+      ]
+    },
+    {
+      "name": "xo_csg_op",
+      "method": "csgOperation",
+      "namespace": "xo.csg",
+      "effect": "undoable_change",
+      "description": "Set a CSG shape's boolean operation.",
+      "argument_help": {
+        "operation": "union, intersection, or subtraction."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "csg op"
+      ]
+    },
+    {
+      "name": "xo_debug_breakpoint_clear",
+      "method": "debugBreakpointClear",
+      "namespace": "xo.debug",
+      "effect": "protected_operation",
+      "description": "Clear a breakpoint.",
+      "argument_help": {},
+      "defaults": {
+        "enabled": true
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug breakpoint clear"
+      ]
+    },
+    {
+      "name": "xo_debug_breakpoint_list",
+      "method": "debugBreakpointList",
+      "namespace": "xo.debug",
+      "effect": "read",
+      "description": "List project breakpoints.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug breakpoint list"
+      ]
+    },
+    {
+      "name": "xo_debug_breakpoint_set",
+      "method": "debugBreakpointSet",
+      "namespace": "xo.debug",
+      "effect": "protected_operation",
+      "description": "Set or update a breakpoint.",
+      "argument_help": {},
+      "defaults": {
+        "enabled": true
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug breakpoint set"
+      ]
+    },
+    {
+      "name": "xo_debug_errors",
+      "method": "debugErrors",
+      "namespace": "xo.debug",
+      "effect": "read",
+      "description": "Show recent errors and warnings from the editor Output panel.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug errors"
+      ]
+    },
+    {
+      "name": "xo_debug_eval",
+      "method": "debugEval",
+      "namespace": "xo.debug",
+      "effect": "protected_operation",
+      "description": "Evaluate an expression in the current paused stack frame.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug eval"
+      ]
+    },
+    {
+      "name": "xo_debug_frame_vars",
+      "method": "debugFrameVars",
+      "namespace": "xo.debug",
+      "effect": "read",
+      "description": "Show variables for a stack frame.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug frame vars"
+      ]
+    },
+    {
+      "name": "xo_debug_pause",
+      "method": "debugPause",
+      "namespace": "xo.debug",
+      "effect": "state_change",
+      "description": "Pause a running debug session.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug pause"
+      ]
+    },
+    {
+      "name": "xo_debug_resume",
+      "method": "debugResume",
+      "namespace": "xo.debug",
+      "effect": "state_change",
+      "description": "Resume a paused debug session.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug resume"
+      ]
+    },
+    {
+      "name": "xo_debug_run",
+      "method": "debugRun",
+      "namespace": "xo.debug",
+      "effect": "protected_operation",
+      "description": "Run the project and return its debug session when available.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug run"
+      ]
+    },
+    {
+      "name": "xo_debug_session_current",
+      "method": "debugSessionCurrent",
+      "namespace": "xo.debug",
+      "effect": "read",
+      "description": "Show the current debug session.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug session current"
+      ]
+    },
+    {
+      "name": "xo_debug_session_list",
+      "method": "debugSessionList",
+      "namespace": "xo.debug",
+      "effect": "read",
+      "description": "List debug sessions.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug session list"
+      ]
+    },
+    {
+      "name": "xo_debug_session_select",
+      "method": "debugSessionSelect",
+      "namespace": "xo.debug",
+      "effect": "state_change",
+      "description": "Select a debug session as the default target.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug session select"
+      ]
+    },
+    {
+      "name": "xo_debug_stack",
+      "method": "debugStack",
+      "namespace": "xo.debug",
+      "effect": "read",
+      "description": "Show threads and the current stack trace.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug stack"
+      ]
+    },
+    {
+      "name": "xo_debug_status",
+      "method": "debugStatus",
+      "namespace": "xo.debug",
+      "effect": "read",
+      "description": "Show debug session status.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug status"
+      ]
+    },
+    {
+      "name": "xo_debug_step",
+      "method": "debugStep",
+      "namespace": "xo.debug",
+      "effect": "state_change",
+      "description": "Step over in a paused debug session.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug step"
+      ]
+    },
+    {
+      "name": "xo_debug_step_into",
+      "method": "debugStepInto",
+      "namespace": "xo.debug",
+      "effect": "state_change",
+      "description": "Step into in a paused debug session.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug step-into"
+      ]
+    },
+    {
+      "name": "xo_debug_step_out",
+      "method": "debugStepOut",
+      "namespace": "xo.debug",
+      "effect": "state_change",
+      "description": "Run to the end of the current frame and stop in the caller.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug step-out"
+      ]
+    },
+    {
+      "name": "xo_debug_stop",
+      "method": "debugStop",
+      "namespace": "xo.debug",
+      "effect": "protected_operation",
+      "description": "Stop a debug session.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "debug stop"
+      ]
+    },
+    {
+      "name": "xo_editor_clear",
+      "method": "debugConsoleClear",
+      "namespace": "xo.editor",
+      "effect": "state_change",
+      "description": "Clear the editor Output panel, its errors, or the xo automation log.",
+      "argument_help": {
+        "automation": "Clear the xo automation log. errors_only true also clears Output panel errors."
+      },
+      "defaults": {
+        "automation": false,
+        "errors_only": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor clear"
+      ]
+    },
+    {
+      "name": "xo_editor_dialog_close",
+      "method": "editorDialogClose",
+      "namespace": "xo.editor",
+      "effect": "protected_operation",
+      "description": "Answer and close a dialog that the editor shows, or resolve External Changes with reload or keep.",
+      "argument_help": {
+        "choice": "One of the dialog's choices. Omit for the safe default: cancel when the dialog has it, otherwise ok. External changes need reload or keep.",
+        "expected_md5": "External changes only: path to the disk_md5 you inspected. A path whose file changed since then is refused.",
+        "id": "Dialog id from the dialogs field of editor state.",
+        "paths": "External changes only: the paths to resolve. Omit to resolve every listed item."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor dialog close"
+      ]
+    },
+    {
+      "name": "xo_editor_mode_get",
+      "method": "editorModeGet",
+      "namespace": "xo.editor",
+      "effect": "read",
+      "description": "Show the current editor mode.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor mode get"
+      ]
+    },
+    {
+      "name": "xo_editor_mode_set",
+      "method": "editorModeSet",
+      "namespace": "xo.editor",
+      "effect": "state_change",
+      "description": "Switch editor mode to 3d, 2d, gameplay, code, or a custom plugin by name.",
+      "argument_help": {
+        "mode": "Mode name: 3d, 2d, gameplay, code, or a custom plugin name."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor mode set"
+      ]
+    },
+    {
+      "name": "xo_editor_output",
+      "method": "debugConsole",
+      "namespace": "xo.editor",
+      "effect": "read",
+      "description": "Show the editor Output panel log.",
+      "argument_help": {
+        "details": "Include stack frames for errors.",
+        "limit": "Maximum rows to return.",
+        "previous_run": "Read the Output panel as it was before the current game run started.",
+        "since": "Opaque cursor from a previous reply; only newer entries are returned.",
+        "source": "editor (default), automation (xo requests and replies), or all."
+      },
+      "defaults": {
+        "details": false,
+        "limit": 100,
+        "previous_run": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor output"
+      ]
+    },
+    {
+      "name": "xo_editor_quit",
+      "method": "editorQuit",
+      "namespace": "xo.editor",
+      "effect": "protected_operation",
+      "opt_in": "allow_quit",
+      "description": "Quit the connected Godot editor instance (requires --allow-quit).",
+      "argument_help": {
+        "discard": "Discard unsaved changes without failing (default false).",
+        "save": "Save modified scenes before quitting (default false)."
+      },
+      "defaults": {
+        "discard": false,
+        "save": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor quit"
+      ]
+    },
+    {
+      "name": "xo_editor_redo",
+      "method": "editorRedo",
+      "namespace": "xo.editor",
+      "effect": "protected_operation",
+      "description": "Redo one editor action.",
+      "argument_help": {},
+      "defaults": {
+        "count": 1
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor redo"
+      ]
+    },
+    {
+      "name": "xo_editor_screenshot",
+      "method": "editorScreenshot",
+      "namespace": "xo.editor",
+      "effect": "read",
+      "description": "Capture an editor screenshot.",
+      "argument_help": {
+        "allow_stale": "With source game, return the last captured frame when the game does not answer. The reply marks this frame stale.",
+        "azimuth": "Camera azimuth in degrees, or null.",
+        "coverage": "Capture coverage reference shots when view_target is supplied.",
+        "elevation": "Camera elevation in degrees, or null.",
+        "fov": "Camera FOV in degrees, or null.",
+        "include_image": "Include image data in the response payload.",
+        "max_resolution": "Longest-edge resolution. 0 keeps full resolution.",
+        "source": "Capture source: auto (selected node or scene root), viewport (3D), viewport2d, cinematic, or game.",
+        "view_target": "Comma-separated Node3D paths to frame."
+      },
+      "defaults": {
+        "allow_stale": false,
+        "coverage": false,
+        "include_image": true,
+        "max_resolution": 640,
+        "source": "auto",
+        "view_target": ""
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [
+        "shots[].image_data"
+      ],
+      "cli_aliases": [
+        "editor screenshot"
+      ]
+    },
+    {
+      "name": "xo_editor_selection_get",
+      "method": "editorSelectionGet",
+      "namespace": "xo.editor",
+      "effect": "read",
+      "description": "Show the current editor selection.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor selection get"
+      ]
+    },
+    {
+      "name": "xo_editor_selection_set",
+      "method": "editorSelectionSet",
+      "namespace": "xo.editor",
+      "effect": "state_change",
+      "description": "Replace the current editor selection.",
+      "argument_help": {
+        "paths": "Selection paths, one argument per node."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor selection set"
+      ]
+    },
+    {
+      "name": "xo_editor_state",
+      "method": "editorState",
+      "namespace": "xo.editor",
+      "effect": "read",
+      "description": "Show editor state.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor state"
+      ]
+    },
+    {
+      "name": "xo_editor_undo",
+      "method": "editorUndo",
+      "namespace": "xo.editor",
+      "effect": "protected_operation",
+      "description": "Undo one or more editor actions.",
+      "argument_help": {
+        "count": "Number of actions to undo."
+      },
+      "defaults": {
+        "count": 1
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "editor undo"
+      ]
+    },
+    {
+      "name": "xo_eval",
+      "method": "eval",
+      "namespace": "xo.eval",
+      "effect": "protected_operation",
+      "description": "Evaluate GDScript in the Godot editor.",
+      "argument_help": {},
+      "defaults": {
+        "mode": "expression",
+        "timeout_ms": 10000
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "eval"
+      ]
+    },
+    {
+      "name": "xo_export_cancel",
+      "method": "exportCancel",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Cancel the active export task.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export cancel"
+      ]
+    },
+    {
+      "name": "xo_export_execute",
+      "method": "exportExecute",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Export one preset to a local path.",
+      "argument_help": {},
+      "defaults": {
+        "base_packs": [],
+        "configuration": "release",
+        "debug_flags": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export execute"
+      ]
+    },
+    {
+      "name": "xo_export_info",
+      "method": "exportInfo",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "Show export bridge capabilities.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export info"
+      ]
+    },
+    {
+      "name": "xo_export_platform_list",
+      "method": "exportPlatformList",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "List export platforms.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export platform list"
+      ]
+    },
+    {
+      "name": "xo_export_preset_add",
+      "method": "exportPresetAdd",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Add a preset for one platform.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset add"
+      ]
+    },
+    {
+      "name": "xo_export_preset_common_settings",
+      "method": "exportPresetCommonSettings",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "Show common settings for one preset.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset common-settings"
+      ]
+    },
+    {
+      "name": "xo_export_preset_duplicate",
+      "method": "exportPresetDuplicate",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Duplicate one preset.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset duplicate"
+      ]
+    },
+    {
+      "name": "xo_export_preset_features",
+      "method": "exportPresetEffectiveFeatures",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "Show effective features for one preset.",
+      "argument_help": {},
+      "defaults": {
+        "configuration": "release",
+        "transient_features": []
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset features"
+      ]
+    },
+    {
+      "name": "xo_export_preset_list",
+      "method": "exportPresetList",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "List export presets.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset list"
+      ]
+    },
+    {
+      "name": "xo_export_preset_metadata",
+      "method": "exportPresetSetMetadata",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Change preset metadata in memory.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset metadata"
+      ]
+    },
+    {
+      "name": "xo_export_preset_option",
+      "method": "exportPresetSetOption",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Set one preset option in memory.",
+      "argument_help": {
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset option"
+      ]
+    },
+    {
+      "name": "xo_export_preset_options",
+      "method": "exportPresetOptions",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "List all options for one preset.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset options"
+      ]
+    },
+    {
+      "name": "xo_export_preset_remove",
+      "method": "exportPresetRemove",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Remove one preset.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset remove"
+      ]
+    },
+    {
+      "name": "xo_export_preset_runnable",
+      "method": "exportPresetSetRunnable",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Set the runnable preset for a platform; omit preset_name to clear it.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset runnable"
+      ]
+    },
+    {
+      "name": "xo_export_preset_save",
+      "method": "exportPresetSave",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Save all export presets.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export preset save"
+      ]
+    },
+    {
+      "name": "xo_export_progress",
+      "method": "exportProgress",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "Show active export progress.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export progress"
+      ]
+    },
+    {
+      "name": "xo_export_run",
+      "method": "exportRun",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Run one export preset on a Godot run destination.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export run"
+      ]
+    },
+    {
+      "name": "xo_export_run_options",
+      "method": "exportRunOptionList",
+      "namespace": "xo.export",
+      "effect": "read",
+      "description": "List run destinations for one export preset.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export run-options"
+      ]
+    },
+    {
+      "name": "xo_export_validate",
+      "method": "exportValidate",
+      "namespace": "xo.export",
+      "effect": "protected_operation",
+      "description": "Validate one preset and configuration.",
+      "argument_help": {},
+      "defaults": {
+        "configuration": "release"
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "export validate"
+      ]
+    },
+    {
+      "name": "xo_file_edit",
+      "method": "fileEdit",
+      "namespace": "xo.file",
+      "effect": "protected_operation",
+      "description": "Apply targeted text replacements to a project file.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file edit"
+      ]
+    },
+    {
+      "name": "xo_file_get",
+      "method": "fileGet",
+      "namespace": "xo.file",
+      "effect": "protected_operation",
+      "description": "Copy a file out of the active Godot project.",
+      "argument_help": {
+        "godot_path": "Godot source path, such as res://foo/bar.png."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file get"
+      ]
+    },
+    {
+      "name": "xo_file_read",
+      "method": "fileRead",
+      "namespace": "xo.file",
+      "effect": "read",
+      "description": "Read a file from the active Godot project.",
+      "argument_help": {
+        "limit": "Maximum number of lines to read.",
+        "offset": "Number of lines to skip before reading."
+      },
+      "defaults": {
+        "offset": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file read"
+      ]
+    },
+    {
+      "name": "xo_file_reimport",
+      "method": "fileReimport",
+      "namespace": "xo.file",
+      "effect": "protected_operation",
+      "description": "Reimport assets and report which paths were imported, not importable, or missing.",
+      "argument_help": {
+        "paths": "res:// paths of the assets."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file reimport"
+      ]
+    },
+    {
+      "name": "xo_file_save",
+      "method": "fileSave",
+      "namespace": "xo.file",
+      "effect": "protected_operation",
+      "description": "Save an open file in the editor.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file save"
+      ]
+    },
+    {
+      "name": "xo_file_scan",
+      "method": "fileScan",
+      "namespace": "xo.file",
+      "effect": "protected_operation",
+      "description": "Rescan the project filesystem so new or changed files are imported and script classes registered.",
+      "argument_help": {
+        "wait": "Wait for the scan to finish. timeout_ms limits the wait in milliseconds."
+      },
+      "defaults": {
+        "timeout_ms": 60000,
+        "wait": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file scan"
+      ]
+    },
+    {
+      "name": "xo_file_search",
+      "method": "fileSearch",
+      "namespace": "xo.file",
+      "effect": "read",
+      "description": "Find project files by name, resource type, path, or extension.",
+      "argument_help": {
+        "limit": "Maximum files to return.",
+        "name": "File name glob, such as 'player*' or '*.tscn' (case-insensitive).",
+        "path": "Case-insensitive substring of the res:// path.",
+        "type": "Resource type; subclasses match (Texture2D finds CompressedTexture2D)."
+      },
+      "defaults": {
+        "extensions": [],
+        "limit": 200
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file search"
+      ]
+    },
+    {
+      "name": "xo_file_send",
+      "method": "fileSend",
+      "namespace": "xo.file",
+      "effect": "protected_operation",
+      "description": "Copy a local file into the active Godot project.",
+      "argument_help": {
+        "local_path": "Local source path."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "file send"
+      ]
+    },
+    {
+      "name": "xo_game_actions",
+      "method": "gameActions",
+      "namespace": "xo.game",
+      "effect": "read",
+      "description": "Show which InputMap actions are currently pressed in the game.",
+      "argument_help": {
+        "all": "List every action, not only the pressed ones."
+      },
+      "defaults": {
+        "all": false,
+        "target": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game actions"
+      ]
+    },
+    {
+      "name": "xo_game_console",
+      "method": "gameConsole",
+      "namespace": "xo.game",
+      "effect": "read",
+      "description": "Show recent game console output.",
+      "argument_help": {
+        "limit": "Maximum rows to return."
+      },
+      "defaults": {
+        "limit": 100
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game console"
+      ]
+    },
+    {
+      "name": "xo_game_eval",
+      "method": "gameEval",
+      "namespace": "xo.game",
+      "effect": "protected_operation",
+      "description": "Run GDScript inside the running game and return the value.",
+      "argument_help": {},
+      "defaults": {
+        "mode": "expression",
+        "target": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game eval"
+      ]
+    },
+    {
+      "name": "xo_game_frame",
+      "method": "gameFrame",
+      "namespace": "xo.game",
+      "effect": "state_change",
+      "description": "Suspend the running game, advance it exactly one process frame (verified by the game's process-tick counter), or resume it.",
+      "argument_help": {
+        "action": "status, suspend, resume or next. next needs a suspended game and processes exactly one frame."
+      },
+      "defaults": {
+        "target": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game frame"
+      ]
+    },
+    {
+      "name": "xo_game_input",
+      "method": "gameInput",
+      "namespace": "xo.game",
+      "effect": "protected_operation",
+      "description": "Inject input into the running game.",
+      "argument_help": {
+        "events": "Ordered input events. Supply an explicit kind for every event. An omitted target uses the current debug session."
+      },
+      "defaults": {
+        "target": {},
+        "wait_frames": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game input"
+      ]
+    },
+    {
+      "name": "xo_game_node",
+      "method": "gameNode",
+      "namespace": "xo.game",
+      "effect": "read",
+      "description": "Inspect one node in the running game.",
+      "argument_help": {
+        "path": "Node path, such as /root/Main/Player.",
+        "props": "Include the node's current editor-visible properties."
+      },
+      "defaults": {
+        "props": false,
+        "target": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game node"
+      ]
+    },
+    {
+      "name": "xo_game_perf",
+      "method": "gamePerf",
+      "namespace": "xo.game",
+      "effect": "read",
+      "description": "Read Performance monitors from the running game (or the editor).",
+      "argument_help": {
+        "editor": "Read the editor process instead of the game."
+      },
+      "defaults": {
+        "editor": false,
+        "monitors": [],
+        "target": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game perf"
+      ]
+    },
+    {
+      "name": "xo_game_status",
+      "method": "gameStatus",
+      "namespace": "xo.game",
+      "effect": "read",
+      "description": "Report whether the running game's automation helper answers.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game status"
+      ]
+    },
+    {
+      "name": "xo_game_tree",
+      "method": "gameTree",
+      "namespace": "xo.game",
+      "effect": "read",
+      "description": "List the live scene tree of the running game.",
+      "argument_help": {
+        "depth": "Maximum depth below the root; 0 means unlimited.",
+        "root": "Node path to start from. Defaults to /root."
+      },
+      "defaults": {
+        "depth": 6,
+        "target": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game tree"
+      ]
+    },
+    {
+      "name": "xo_game_ui_list",
+      "method": "gameUIList",
+      "namespace": "xo.game",
+      "effect": "read",
+      "description": "List Control nodes with their text, state, and screen rectangle.",
+      "argument_help": {
+        "include_disabled": "Include disabled or non-editable controls.",
+        "include_hidden": "Include controls that are not visible in the tree.",
+        "root": "Node path to start from. Defaults to /root."
+      },
+      "defaults": {
+        "include_disabled": false,
+        "include_hidden": false,
+        "target": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "game ui list"
+      ]
+    },
+    {
+      "name": "xo_gridmap_cell_get",
+      "method": "gridMapCellGet",
+      "namespace": "xo.gridmap",
+      "effect": "read",
+      "description": "Show the item and orientation of a cell.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "gridmap cell get"
+      ]
+    },
+    {
+      "name": "xo_gridmap_cell_set",
+      "method": "gridMapCellSet",
+      "namespace": "xo.gridmap",
+      "effect": "undoable_change",
+      "description": "Place a MeshLibrary item in a cell.",
+      "argument_help": {
+        "item": "MeshLibrary item id or name.",
+        "orientation": "Orthogonal orientation index 0-23."
+      },
+      "defaults": {
+        "orientation": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "gridmap cell set"
+      ]
+    },
+    {
+      "name": "xo_gridmap_clear",
+      "method": "gridMapClear",
+      "namespace": "xo.gridmap",
+      "effect": "undoable_change",
+      "description": "Erase every cell of a GridMap.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "gridmap clear"
+      ]
+    },
+    {
+      "name": "xo_gridmap_fill",
+      "method": "gridMapFill",
+      "namespace": "xo.gridmap",
+      "effect": "undoable_change",
+      "description": "Fill a GridMap box region; omit item to erase it.",
+      "argument_help": {
+        "from": "Region corner as an object with integer x, y, and z fields.",
+        "item": "MeshLibrary item id or name; omit to erase.",
+        "orientation": "Orthogonal orientation index 0-23.",
+        "to": "Opposite corner as an object with integer x, y, and z fields."
+      },
+      "defaults": {
+        "orientation": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "gridmap fill"
+      ]
+    },
+    {
+      "name": "xo_gridmap_library",
+      "method": "gridMapLibrary",
+      "namespace": "xo.gridmap",
+      "effect": "read",
+      "description": "List the GridMap's MeshLibrary items (id, name, mesh, shapes, navmesh).",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "gridmap library"
+      ]
+    },
+    {
+      "name": "xo_gridmap_orient",
+      "method": "gridMapOrient",
+      "namespace": "xo.gridmap",
+      "effect": "undoable_change",
+      "description": "Set the orientation of a cell or a box region, by index or by Basis.",
+      "argument_help": {
+        "basis": "Basis value. Use a finite number array of the required length or an explicit variant_expression.",
+        "orientation": "Orthogonal orientation index 0-23.",
+        "to": "Opposite corner as an object with integer x, y, and z fields. Supply it to orient a region."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "basis"
+      ],
+      "variant_types": {
+        "basis": "Basis"
+      },
+      "image_fields": [],
+      "cli_aliases": [
+        "gridmap orient"
+      ]
+    },
+    {
+      "name": "xo_gridmap_used",
+      "method": "gridMapUsed",
+      "namespace": "xo.gridmap",
+      "effect": "read",
+      "description": "List used cells, optionally only those holding one item.",
+      "argument_help": {
+        "item": "MeshLibrary item id or name.",
+        "limit": "Maximum cells to return."
+      },
+      "defaults": {
+        "limit": 5000
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "gridmap used"
+      ]
+    },
+    {
+      "name": "xo_inputmap_add",
+      "method": "inputMapActionAdd",
+      "namespace": "xo.inputmap",
+      "effect": "undoable_change",
+      "description": "Create an action.",
+      "argument_help": {},
+      "defaults": {
+        "ensure": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "inputmap add"
+      ]
+    },
+    {
+      "name": "xo_inputmap_bind",
+      "method": "inputMapBind",
+      "namespace": "xo.inputmap",
+      "effect": "undoable_change",
+      "description": "Add a key, mouse button, gamepad button, or gamepad axis binding.",
+      "argument_help": {},
+      "defaults": {
+        "ensure": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "inputmap bind"
+      ]
+    },
+    {
+      "name": "xo_inputmap_deadzone",
+      "method": "inputMapDeadzone",
+      "namespace": "xo.inputmap",
+      "effect": "undoable_change",
+      "description": "Set an action's analog dead zone.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "inputmap deadzone"
+      ]
+    },
+    {
+      "name": "xo_inputmap_list",
+      "method": "inputMapList",
+      "namespace": "xo.inputmap",
+      "effect": "read",
+      "description": "List user-defined actions and their bindings.",
+      "argument_help": {
+        "include_builtin": "Include Godot's built-in ui_* actions."
+      },
+      "defaults": {
+        "include_builtin": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "inputmap list"
+      ]
+    },
+    {
+      "name": "xo_inputmap_remove",
+      "method": "inputMapActionRemove",
+      "namespace": "xo.inputmap",
+      "effect": "undoable_change",
+      "description": "Delete an action and all its bindings.",
+      "argument_help": {
+        "name": "Action name."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "inputmap remove"
+      ]
+    },
+    {
+      "name": "xo_inputmap_rename",
+      "method": "inputMapActionRename",
+      "namespace": "xo.inputmap",
+      "effect": "undoable_change",
+      "description": "Rename an action, keeping its bindings.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "inputmap rename"
+      ]
+    },
+    {
+      "name": "xo_inputmap_unbind",
+      "method": "inputMapUnbind",
+      "namespace": "xo.inputmap",
+      "effect": "undoable_change",
+      "description": "Remove a binding by event, by index, or all of them.",
+      "argument_help": {},
+      "defaults": {
+        "all": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "inputmap unbind"
+      ]
+    },
+    {
+      "name": "xo_instance_info",
+      "method": "info",
+      "namespace": "xo.instance",
+      "effect": "read",
+      "description": "Show information about the current Godot editor instance.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": []
+    },
+    {
+      "name": "xo_list_instances",
+      "method": null,
+      "namespace": "xo.instance",
+      "effect": "read",
+      "description": "List running Godot editor instances discovered in the local xo registry.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "list",
+        "instances"
+      ],
+      "params_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "result_schema": {
+        "type": "object",
+        "properties": {
+          "instances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "project_path": {
+                  "type": "string"
+                },
+                "transport": {
+                  "type": "string"
+                },
+                "pid": {
+                  "type": "integer"
+                },
+                "default": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "project_path",
+                "transport",
+                "pid",
+                "default"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "default_instance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "instances",
+          "default_instance"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "xo_material_assign",
+      "method": "materialAssign",
+      "namespace": "xo.material",
+      "effect": "undoable_change",
+      "description": "Assign a material to a node slot: override, surface:N, canvas, or particles.",
+      "argument_help": {
+        "clear": "Clear the slot.",
+        "slot": "override (GeometryInstance3D), surface:N (MeshInstance3D), canvas (CanvasItem), particles."
+      },
+      "defaults": {
+        "clear": false,
+        "slot": "override"
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "material assign"
+      ]
+    },
+    {
+      "name": "xo_material_create",
+      "method": "materialCreate",
+      "namespace": "xo.material",
+      "effect": "protected_operation",
+      "description": "Create a StandardMaterial3D, ORMMaterial3D, CanvasItemMaterial, or ShaderMaterial.",
+      "argument_help": {
+        "kind": "standard, orm, canvas, or shader.",
+        "path": "Godot path, such as res://materials/hero.tres.",
+        "preset": "metal, glass, emissive, unlit, matte, or ceramic (standard/orm only).",
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "uniforms.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "properties": {},
+        "uniforms": {}
+      },
+      "variant_fields": [
+        "properties.*",
+        "uniforms.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "material create"
+      ]
+    },
+    {
+      "name": "xo_material_info",
+      "method": "materialInfo",
+      "namespace": "xo.material",
+      "effect": "read",
+      "description": "Show a material's type, properties, and shader uniforms.",
+      "argument_help": {
+        "path": "Material resource path."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "material info"
+      ]
+    },
+    {
+      "name": "xo_material_visual_shader_create",
+      "method": "visualShaderCreate",
+      "namespace": "xo.material",
+      "effect": "protected_operation",
+      "description": "Create an empty VisualShader resource.",
+      "argument_help": {
+        "mode": "spatial, canvas_item, particles, sky or fog.",
+        "overwrite": "Replace an existing file.",
+        "path": "Godot path, such as res://shaders/water.tres."
+      },
+      "defaults": {
+        "mode": "spatial",
+        "overwrite": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "material visual-shader create"
+      ]
+    },
+    {
+      "name": "xo_material_visual_shader_edit",
+      "method": "visualShaderEdit",
+      "namespace": "xo.material",
+      "effect": "protected_operation",
+      "description": "Apply graph operations (add_node, remove_node, set_property, set_position, connect, disconnect, add_varying, remove_varying) to a VisualShader. Nothing is written unless every operation succeeds and the generated code compiles.",
+      "argument_help": {
+        "dry_run": "Apply and check the operations without a write.",
+        "operations": "Operations in order. Node references are node ids as strings, such as \"0\" for the output node, or aliases from earlier add_node operations.",
+        "path": "VisualShader resource path."
+      },
+      "defaults": {
+        "dry_run": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "material visual-shader edit"
+      ]
+    },
+    {
+      "name": "xo_material_visual_shader_get",
+      "method": "visualShaderGet",
+      "namespace": "xo.material",
+      "effect": "read",
+      "description": "Show a VisualShader's nodes, ports, connections and varyings, and whether its generated code compiles.",
+      "argument_help": {
+        "include_code": "Include the generated shader code.",
+        "path": "VisualShader resource path.",
+        "stage": "One stage, such as fragment. Omit it for every stage with nodes."
+      },
+      "defaults": {
+        "include_code": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "material visual-shader get"
+      ]
+    },
+    {
+      "name": "xo_material_visual_shader_node_types",
+      "method": "visualShaderNodeTypes",
+      "namespace": "xo.material",
+      "effect": "read",
+      "description": "List the VisualShaderNode classes that add_node accepts.",
+      "argument_help": {
+        "filter": "Keep classes whose name contains this text."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "material visual-shader node-types"
+      ]
+    },
+    {
+      "name": "xo_navigation_bake",
+      "method": "navigationBake",
+      "namespace": "xo.navigation",
+      "effect": "undoable_change",
+      "description": "Bake a NavigationRegion3D or NavigationRegion2D with its own settings, as one undo action.",
+      "argument_help": {
+        "region_path": "NavigationRegion3D or NavigationRegion2D path in the edited scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "navigation bake"
+      ]
+    },
+    {
+      "name": "xo_navigation_path",
+      "method": "navigationPath",
+      "namespace": "xo.navigation",
+      "effect": "read",
+      "description": "Query a navigation path between two global points on a 2D or 3D navigation map.",
+      "argument_help": {
+        "from": "Start point in global coordinates: [x, y] for 2D or [x, y, z] for 3D.",
+        "navigation_layers": "Navigation layer bit mask. Defaults to 1.",
+        "optimize": "Return a simplified path.",
+        "region_path": "Region whose navigation map to use. Omit it to use the edited scene's world map.",
+        "to": "End point, with as many values as from."
+      },
+      "defaults": {
+        "optimize": true
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "navigation path"
+      ]
+    },
+    {
+      "name": "xo_node_array_append",
+      "method": "nodeArrayAppend",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Append a value to an array property.",
+      "argument_help": {
+        "path": "Absolute node path in the active scene.",
+        "property_name": "Array property name.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node array append"
+      ]
+    },
+    {
+      "name": "xo_node_array_remove",
+      "method": "nodeArrayRemove",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Remove a value or index from an array property.",
+      "argument_help": {
+        "index": "Zero-based index to remove.",
+        "path": "Absolute node path in the active scene.",
+        "property_name": "Array property name.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node array remove"
+      ]
+    },
+    {
+      "name": "xo_node_create",
+      "method": "nodeCreate",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Create a node in the active scene.",
+      "argument_help": {
+        "path": "Absolute node path including the new node name, such as /Main/Camera3D.",
+        "scene_type": "Scene path to instantiate, such as res://actors/enemy.tscn.",
+        "type": "Built-in Godot node class to instantiate."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node create"
+      ]
+    },
+    {
+      "name": "xo_node_delete",
+      "method": "nodeDelete",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Delete a node from the active scene.",
+      "argument_help": {
+        "path": "Absolute node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node delete"
+      ]
+    },
+    {
+      "name": "xo_node_duplicate",
+      "method": "nodeDuplicate",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Duplicate a node subtree into a target path.",
+      "argument_help": {
+        "source_path": "Absolute source node path in the active scene.",
+        "target_path": "Absolute target path including the duplicated node name."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node duplicate"
+      ]
+    },
+    {
+      "name": "xo_node_fit_shape",
+      "method": "nodeFitShape",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Size a CollisionShape2D/3D to the visual bounds of its siblings (or one source node) as one undo action. Builds a box, sphere, capsule or cylinder (3D) or a rectangle, circle or capsule (2D).",
+      "argument_help": {
+        "padding": "Extra padding around the bounds.",
+        "shape_type": "Shape to build: box, sphere, capsule or cylinder (3D); rectangle, circle or capsule (2D). Defaults to box or rectangle."
+      },
+      "defaults": {
+        "padding": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node fit-shape"
+      ]
+    },
+    {
+      "name": "xo_node_generate_collision",
+      "method": "nodeGenerateCollision",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Add a physics body with a collision shape under each MeshInstance3D, as one undo action. Generated colliders can be refreshed from the current meshes.",
+      "argument_help": {
+        "body": "Body type: static (default), rigid, area, character or animatable.",
+        "node_path": "A MeshInstance3D, or with recursive, any node whose MeshInstance3D descendants get colliders.",
+        "recursive": "Add colliders to every MeshInstance3D below the node.",
+        "refresh": "Rebuild only the generated colliders from the current meshes, with their stored body and shape.",
+        "shape": "Shape: trimesh, convex, box, sphere, capsule or cylinder. Defaults to trimesh, or convex for rigid and character bodies."
+      },
+      "defaults": {
+        "recursive": false,
+        "refresh": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node generate-collision"
+      ]
+    },
+    {
+      "name": "xo_node_group_set",
+      "method": "nodeGroupsSet",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Set the groups for a node.",
+      "argument_help": {},
+      "defaults": {
+        "groups": []
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node group set"
+      ]
+    },
+    {
+      "name": "xo_node_move",
+      "method": "nodeMove",
+      "namespace": "xo.node",
+      "effect": "protected_operation",
+      "description": "Move or reparent a node in the active scene.",
+      "argument_help": {
+        "index": "Sibling index for the move.",
+        "new_path": "Optional new parent path."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node move"
+      ]
+    },
+    {
+      "name": "xo_node_property_get",
+      "method": "nodeGetProperties",
+      "namespace": "xo.node",
+      "effect": "read",
+      "description": "Get properties from a node in the active scene.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node property get"
+      ]
+    },
+    {
+      "name": "xo_node_property_list",
+      "method": "nodePropertyList",
+      "namespace": "xo.node",
+      "effect": "read",
+      "description": "List available properties for a node.",
+      "argument_help": {
+        "path": "Omit to use the current selection. Supply an explicit node path for a fixed target."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node property list"
+      ]
+    },
+    {
+      "name": "xo_node_property_set",
+      "method": "nodeSetProperty",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Set a property on a node in the active scene.",
+      "argument_help": {
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. Null clears the property. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node property set"
+      ]
+    },
+    {
+      "name": "xo_node_rename",
+      "method": "nodeRename",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Rename a node without moving it.",
+      "argument_help": {
+        "new_name": "New node name.",
+        "path": "Absolute node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "node rename"
+      ]
+    },
+    {
+      "name": "xo_node_transform2d",
+      "method": "nodeTransform2D",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Convenience API to set the transform for a node.",
+      "argument_help": {
+        "path": "Absolute node path in the active scene.",
+        "position": "Vector2 position. Supply a finite number array or an explicit variant_expression.",
+        "rotation": "Rotation in degrees as a number. Supply a literal number for scalar values or an explicit variant_expression for a typed Godot value.",
+        "rotation_radians": "Rotation in radians as a number. Supply a literal number for scalar values or an explicit variant_expression for a typed Godot value.",
+        "scale": "Vector2 scale. Supply a finite number array or an explicit variant_expression.",
+        "skew": "Skew in radians as a number. Supply a literal number for scalar values or an explicit variant_expression for a typed Godot value."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "position",
+        "rotation",
+        "rotation_radians",
+        "scale",
+        "skew"
+      ],
+      "variant_types": {
+        "position": "Vector2",
+        "rotation": "Float",
+        "rotation_radians": "Float",
+        "scale": "Vector2",
+        "skew": "Float"
+      },
+      "image_fields": [],
+      "cli_aliases": [
+        "node transform2d"
+      ]
+    },
+    {
+      "name": "xo_node_transform3d",
+      "method": "nodeTransform3D",
+      "namespace": "xo.node",
+      "effect": "undoable_change",
+      "description": "Convenience API to set the transform for a node.",
+      "argument_help": {
+        "path": "Absolute node path in the active scene.",
+        "position": "Vector3 position. Supply a finite number array or an explicit variant_expression.",
+        "rotation": "Vector3 Euler rotation in degrees. Supply a finite number array or an explicit variant_expression.",
+        "rotation_basis": "Basis value. Use a finite number array of the required length or an explicit variant_expression.",
+        "rotation_order": "Euler rotation order. Defaults to yxz when an Euler rotation is provided.",
+        "rotation_quaternion": "Quaternion rotation. Supply a finite number array or an explicit variant_expression.",
+        "rotation_radians": "Vector3 Euler rotation in radians. Supply a finite number array or an explicit variant_expression.",
+        "scale": "Vector3 scale. Supply a finite number array or an explicit variant_expression.",
+        "top_level": "Set the top_level property. Defaults to false when omitted."
+      },
+      "defaults": {
+        "top_level": false
+      },
+      "variant_fields": [
+        "position",
+        "rotation",
+        "rotation_basis",
+        "rotation_quaternion",
+        "rotation_radians",
+        "scale"
+      ],
+      "variant_types": {
+        "position": "Vector3",
+        "rotation": "Vector3",
+        "rotation_basis": "Basis",
+        "rotation_quaternion": "Quaternion",
+        "rotation_radians": "Vector3",
+        "scale": "Vector3"
+      },
+      "image_fields": [],
+      "cli_aliases": [
+        "node transform3d"
+      ]
+    },
+    {
+      "name": "xo_particles_configure",
+      "method": "particlesConfigure",
+      "namespace": "xo.particles",
+      "effect": "undoable_change",
+      "description": "Set emitter and process-material properties.",
+      "argument_help": {
+        "node_path": "Absolute emitter path.",
+        "node_properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "process_properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "node_properties": {},
+        "process_properties": {}
+      },
+      "variant_fields": [
+        "node_properties.*",
+        "process_properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "particles configure"
+      ]
+    },
+    {
+      "name": "xo_particles_create",
+      "method": "particlesCreate",
+      "namespace": "xo.particles",
+      "effect": "undoable_change",
+      "description": "Create a GPU (default) or CPU particle emitter, optionally from a preset.",
+      "argument_help": {
+        "amount": "Particle count.",
+        "cpu": "Create a CPUParticles node instead of GPUParticles.",
+        "lifetime": "Particle lifetime in seconds.",
+        "one_shot": "Emit once.",
+        "preset": "fire, smoke, spark, magic, rain, explosion, or lightning.",
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "cpu": false,
+        "dimension": "2d",
+        "one_shot": false,
+        "properties": {}
+      },
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "particles create"
+      ]
+    },
+    {
+      "name": "xo_particles_draw_pass",
+      "method": "particlesDrawPass",
+      "namespace": "xo.particles",
+      "effect": "undoable_change",
+      "description": "Assign (or clear) a 3D draw pass mesh.",
+      "argument_help": {
+        "index": "Draw pass 1-4."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "particles draw-pass"
+      ]
+    },
+    {
+      "name": "xo_particles_info",
+      "method": "particlesInfo",
+      "namespace": "xo.particles",
+      "effect": "read",
+      "description": "Show an emitter, its process material, and draw passes.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "particles info"
+      ]
+    },
+    {
+      "name": "xo_particles_restart",
+      "method": "particlesRestart",
+      "namespace": "xo.particles",
+      "effect": "protected_operation",
+      "description": "Restart an emitter to preview it in the editor.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "particles restart"
+      ]
+    },
+    {
+      "name": "xo_path_resolve",
+      "method": "pathResolve",
+      "namespace": "xo.path",
+      "effect": "read",
+      "description": "Resolve a Godot path to a local file system path.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "path resolve"
+      ]
+    },
+    {
+      "name": "xo_ping",
+      "method": "ping",
+      "namespace": "xo.instance",
+      "effect": "read",
+      "description": "Ping a running Godot instance.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "ping"
+      ]
+    },
+    {
+      "name": "xo_project_autoload_add",
+      "method": "projectAutoloadAdd",
+      "namespace": "xo.project",
+      "effect": "undoable_change",
+      "description": "Add a project autoload.",
+      "argument_help": {
+        "global": "Expose the autoload as a global singleton.",
+        "name": "Autoload name.",
+        "path": "Script path, such as res://autoloads/game.gd."
+      },
+      "defaults": {
+        "global": true
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project autoload add"
+      ]
+    },
+    {
+      "name": "xo_project_autoload_list",
+      "method": "projectAutoloadList",
+      "namespace": "xo.project",
+      "effect": "read",
+      "description": "List project autoloads.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project autoload list"
+      ]
+    },
+    {
+      "name": "xo_project_autoload_remove",
+      "method": "projectAutoloadRemove",
+      "namespace": "xo.project",
+      "effect": "undoable_change",
+      "description": "Remove a project autoload.",
+      "argument_help": {
+        "name": "Autoload name."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project autoload remove"
+      ]
+    },
+    {
+      "name": "xo_project_class",
+      "method": "classInfo",
+      "namespace": "xo.project",
+      "effect": "read",
+      "description": "Inspect one class: properties with defaults, methods, signals, enums, constants, inheritance.",
+      "argument_help": {
+        "name": "Class name, such as CharacterBody2D or a script class_name."
+      },
+      "defaults": {
+        "include_docs": false,
+        "include_inherited": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project class"
+      ]
+    },
+    {
+      "name": "xo_project_destination_list",
+      "method": "projectDestinationList",
+      "namespace": "xo.project",
+      "effect": "read",
+      "description": "List available project run destinations.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project destination list"
+      ]
+    },
+    {
+      "name": "xo_project_run",
+      "method": "projectRun",
+      "namespace": "xo.project",
+      "effect": "protected_operation",
+      "description": "Run the project.",
+      "argument_help": {
+        "destination": "Destination identifier from `xo project destination list`.",
+        "scene": "Scene path to run. Defaults to the project main scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project run"
+      ]
+    },
+    {
+      "name": "xo_project_setting_get",
+      "method": "projectSettingGet",
+      "namespace": "xo.project",
+      "effect": "read",
+      "description": "Get a project setting. CLI aliases: xo project settings get.",
+      "argument_help": {
+        "key": "Project setting key, such as application/run/main_scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project setting get",
+        "xo project settings get"
+      ]
+    },
+    {
+      "name": "xo_project_setting_set",
+      "method": "projectSettingSet",
+      "namespace": "xo.project",
+      "effect": "protected_operation",
+      "description": "Set a project setting. CLI aliases: xo project settings set.",
+      "argument_help": {
+        "key": "Project setting key, such as application/run/main_scene.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project setting set",
+        "xo project settings set"
+      ]
+    },
+    {
+      "name": "xo_project_shader_global_add",
+      "method": "projectShaderGlobalAdd",
+      "namespace": "xo.project",
+      "effect": "undoable_change",
+      "description": "Add a project shader global. CLI aliases: xo project shader-globals add.",
+      "argument_help": {
+        "name": "Shader global name.",
+        "type": "Shader global type, such as bool, int, float, vec2, vec3, vec4, color.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project shader-global add",
+        "xo project shader-globals add"
+      ]
+    },
+    {
+      "name": "xo_project_shader_global_get",
+      "method": "projectShaderGlobalGet",
+      "namespace": "xo.project",
+      "effect": "read",
+      "description": "Get a project shader global. CLI aliases: xo project shader-globals get.",
+      "argument_help": {
+        "name": "Shader global name."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project shader-global get",
+        "xo project shader-globals get"
+      ]
+    },
+    {
+      "name": "xo_project_shader_global_list",
+      "method": "projectShaderGlobalList",
+      "namespace": "xo.project",
+      "effect": "read",
+      "description": "List project shader globals. CLI aliases: xo project shader-globals list.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project shader-global list",
+        "xo project shader-globals list"
+      ]
+    },
+    {
+      "name": "xo_project_shader_global_remove",
+      "method": "projectShaderGlobalRemove",
+      "namespace": "xo.project",
+      "effect": "undoable_change",
+      "description": "Remove a project shader global. CLI aliases: xo project shader-globals remove.",
+      "argument_help": {
+        "name": "Shader global name."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project shader-global remove",
+        "xo project shader-globals remove"
+      ]
+    },
+    {
+      "name": "xo_project_shader_global_set",
+      "method": "projectShaderGlobalSet",
+      "namespace": "xo.project",
+      "effect": "undoable_change",
+      "description": "Set a project shader global value. CLI aliases: xo project shader-globals set.",
+      "argument_help": {
+        "name": "Shader global name.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project shader-global set",
+        "xo project shader-globals set"
+      ]
+    },
+    {
+      "name": "xo_project_stop",
+      "method": "projectStop",
+      "namespace": "xo.project",
+      "effect": "protected_operation",
+      "description": "Stop the running project.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project stop"
+      ]
+    },
+    {
+      "name": "xo_project_types",
+      "method": "projectTypes",
+      "namespace": "xo.project",
+      "effect": "read",
+      "description": "List known project types.",
+      "argument_help": {
+        "base_node": "Limit results to this type and its subclasses."
+      },
+      "defaults": {
+        "include_docs": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "project types"
+      ]
+    },
+    {
+      "name": "xo_resource_create",
+      "method": "resourceCreate",
+      "namespace": "xo.resource",
+      "effect": "protected_operation",
+      "description": "Create and save a standalone .tres resource.",
+      "argument_help": {
+        "path": "Godot path, such as res://ui/main.theme or .tres.",
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "properties": {}
+      },
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource create"
+      ]
+    },
+    {
+      "name": "xo_resource_curve",
+      "method": "curveSet",
+      "namespace": "xo.resource",
+      "effect": "protected_operation",
+      "description": "Replace the points of a Curve, Curve2D, or Curve3D (created when missing).",
+      "argument_help": {
+        "path": "Resource path. Provide this or slot.",
+        "points": "JSON array of points.",
+        "slot": "Node property target instead of path: {\"node_path\": \"/Sprite\", \"property\": \"texture\"}. The resource is assigned as one undo action.",
+        "type": "Curve, Curve2D, or Curve3D; required when the file does not exist yet."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource curve"
+      ]
+    },
+    {
+      "name": "xo_resource_delete",
+      "method": "resourceDelete",
+      "namespace": "xo.resource",
+      "effect": "protected_operation",
+      "description": "Delete a saved resource file.",
+      "argument_help": {
+        "path": "Godot resource path, such as res://materials/player.tres."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource delete"
+      ]
+    },
+    {
+      "name": "xo_resource_environment",
+      "method": "environmentCreate",
+      "namespace": "xo.resource",
+      "effect": "protected_operation",
+      "description": "Create an Environment (and optional Sky) from a preset.",
+      "argument_help": {
+        "overwrite": "Replace an existing resource file.",
+        "path": "Resource path, such as res://env/outdoor.tres. Provide this or slot.",
+        "preset": "outdoor, indoor, studio, or night.",
+        "properties": "Environment properties as Godot values, applied after the preset, such as {\"fog_enabled\": \"true\"}.",
+        "sky": "Add a procedural sky to indoor/studio presets (outdoor and night always have one).",
+        "sky_properties": "ProceduralSkyMaterial properties, such as {\"sky_top_color\": \"Color(0.2, 0.4, 0.8, 1)\"}. They add a sky when the preset has none.",
+        "slot": "Node property target instead of path: {\"node_path\": \"/Sprite\", \"property\": \"texture\"}. The resource is assigned as one undo action."
+      },
+      "defaults": {
+        "preset": "outdoor",
+        "sky": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource environment"
+      ]
+    },
+    {
+      "name": "xo_resource_gradient_texture",
+      "method": "gradientTextureCreate",
+      "namespace": "xo.resource",
+      "effect": "protected_operation",
+      "description": "Create a GradientTexture2D from color stops.",
+      "argument_help": {
+        "fill": "linear, radial, or square.",
+        "height": "Texture height.",
+        "overwrite": "Replace an existing resource file.",
+        "path": "Resource path, such as res://textures/sky.tres. Provide this or slot.",
+        "slot": "Node property target instead of path: {\"node_path\": \"/Sprite\", \"property\": \"texture\"}. The resource is assigned as one undo action.",
+        "stops": "JSON stops: [{\\\"offset\\\": 0, \\\"color\\\": \\\"#ff0000\\\"}, {\\\"offset\\\": 1, \\\"color\\\": \\\"#0000ff\\\"}].",
+        "width": "Texture width."
+      },
+      "defaults": {
+        "height": 64,
+        "width": 64
+      },
+      "variant_fields": [
+        "stops[].color"
+      ],
+      "variant_types": {
+        "stops[].color": "Color"
+      },
+      "image_fields": [],
+      "cli_aliases": [
+        "resource gradient-texture"
+      ]
+    },
+    {
+      "name": "xo_resource_info",
+      "method": "resourceInfo",
+      "namespace": "xo.resource",
+      "effect": "read",
+      "description": "Show metadata for a resource type.",
+      "argument_help": {
+        "type_name": "Godot resource class name."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource info"
+      ]
+    },
+    {
+      "name": "xo_resource_inline",
+      "method": "resourceInline",
+      "namespace": "xo.resource",
+      "effect": "undoable_change",
+      "description": "Create a built-in (inline) resource on a node property and configure it in one step.",
+      "argument_help": {
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}.",
+        "type": "Resource class to instantiate."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource inline"
+      ]
+    },
+    {
+      "name": "xo_resource_inspect",
+      "method": "resourceInspect",
+      "namespace": "xo.resource",
+      "effect": "read",
+      "description": "Show the live resource graph in a node property or a saved resource. Shared resources appear once with an id and a reference count; truncations list where fixed limits applied.",
+      "argument_help": {
+        "depth": "Levels of nested resources to expand below the root, 0 to 3.",
+        "node_path": "Node path in the edited scene, such as /Player/CollisionShape3D. Use it with property.",
+        "property": "Node property that holds the resource, such as shape, mesh or material_override.",
+        "resource_path": "Saved resource to inspect instead of a node property."
+      },
+      "defaults": {
+        "depth": 2
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource inspect"
+      ]
+    },
+    {
+      "name": "xo_resource_load",
+      "method": "resourceLoad",
+      "namespace": "xo.resource",
+      "effect": "read",
+      "description": "Load a saved resource file.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource load"
+      ]
+    },
+    {
+      "name": "xo_resource_noise_texture",
+      "method": "noiseTextureCreate",
+      "namespace": "xo.resource",
+      "effect": "protected_operation",
+      "description": "Create a NoiseTexture2D backed by a configured FastNoiseLite.",
+      "argument_help": {
+        "frequency": "Noise frequency.",
+        "height": "Texture height.",
+        "noise_type": "simplex, simplex_smooth, cellular, perlin, value_cubic, or value.",
+        "octaves": "Fractal octaves.",
+        "overwrite": "Replace an existing resource file.",
+        "path": "Resource path, such as res://textures/noise.tres. Provide this or slot.",
+        "seamless": "Generate a seamless texture.",
+        "seed": "Noise seed.",
+        "slot": "Node property target instead of path: {\"node_path\": \"/Sprite\", \"property\": \"texture\"}. The resource is assigned as one undo action.",
+        "width": "Texture width."
+      },
+      "defaults": {
+        "height": 512,
+        "seamless": false,
+        "width": 512
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource noise-texture"
+      ]
+    },
+    {
+      "name": "xo_resource_search",
+      "method": "resourceSearch",
+      "namespace": "xo.resource",
+      "effect": "read",
+      "description": "Search project resources.",
+      "argument_help": {
+        "base": "Base class filter; matches the class and its subclasses.",
+        "path": "Case-insensitive path substring filter.",
+        "type": "Exact Godot resource type filter."
+      },
+      "defaults": {
+        "path": "",
+        "type": ""
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource search"
+      ]
+    },
+    {
+      "name": "xo_resource_set",
+      "method": "resourceSet",
+      "namespace": "xo.resource",
+      "effect": "undoable_change",
+      "description": "Set a node resource property.",
+      "argument_help": {
+        "clear": "Clear the resource value instead of assigning one.",
+        "node_path": "Absolute node path in the active scene.",
+        "property_name": "Property name on the node.",
+        "resource_path": "Resource path to assign."
+      },
+      "defaults": {
+        "clear": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource set"
+      ]
+    },
+    {
+      "name": "xo_resource_update",
+      "method": "resourceUpdate",
+      "namespace": "xo.resource",
+      "effect": "protected_operation",
+      "description": "Update properties on a saved resource.",
+      "argument_help": {
+        "path": "Material resource path.",
+        "properties.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "properties.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "resource update"
+      ]
+    },
+    {
+      "name": "xo_scene_activate",
+      "method": "sceneActivate",
+      "namespace": "xo.scene",
+      "effect": "state_change",
+      "description": "Activate a scene in the editor, opening it if needed. CLI aliases: xo scene open.",
+      "argument_help": {
+        "path": "Scene path to activate (for example res://main.tscn)."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene activate",
+        "xo scene open"
+      ]
+    },
+    {
+      "name": "xo_scene_close",
+      "method": "sceneClose",
+      "namespace": "xo.scene",
+      "effect": "state_change",
+      "description": "Close an open scene without deleting its file.",
+      "argument_help": {
+        "discard": "Discard unsaved changes before closing.",
+        "path": "Omit to close the current scene. Supply a scene path for a fixed target.",
+        "save": "Save unsaved changes before closing."
+      },
+      "defaults": {
+        "discard": false,
+        "save": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene close"
+      ]
+    },
+    {
+      "name": "xo_scene_create",
+      "method": "sceneCreate",
+      "namespace": "xo.scene",
+      "effect": "protected_operation",
+      "description": "Create a scene; unsaved keeps it in memory. CLI aliases: xo scene new.",
+      "argument_help": {
+        "path": "Path for the new scene. Omit when unsaved is true.",
+        "root_name": "Optional root node name. Defaults to the engine-provided node name.",
+        "root_type": "Root node type: 2d, 3d, ui, none, or any node class such as Node2D. Defaults to Node3D.",
+        "unsaved": "Keep the scene in the editor only. Nothing is written to disk."
+      },
+      "defaults": {
+        "path": "",
+        "root_name": "",
+        "root_type": "Node3D",
+        "unsaved": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene create",
+        "xo scene new"
+      ]
+    },
+    {
+      "name": "xo_scene_current",
+      "method": "sceneCurrent",
+      "namespace": "xo.scene",
+      "effect": "read",
+      "description": "Show the current scene. CLI aliases: xo scene get.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene current",
+        "xo scene get"
+      ]
+    },
+    {
+      "name": "xo_scene_delete",
+      "method": "sceneDelete",
+      "namespace": "xo.scene",
+      "effect": "protected_operation",
+      "description": "Delete a scene file from the project.",
+      "argument_help": {
+        "path": "Scene path to delete, such as res://old.tscn."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene delete"
+      ]
+    },
+    {
+      "name": "xo_scene_extract",
+      "method": "sceneExtract",
+      "namespace": "xo.scene",
+      "effect": "protected_operation",
+      "description": "Save a node subtree as a reusable scene.",
+      "argument_help": {
+        "node_path": "Path of the node to extract, such as /Ship/Truss.",
+        "path": "New res:// scene file path.",
+        "replace": "Replace the source node with an instance of the new scene. This is the default."
+      },
+      "defaults": {
+        "replace": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene extract"
+      ]
+    },
+    {
+      "name": "xo_scene_list",
+      "method": "sceneList",
+      "namespace": "xo.scene",
+      "effect": "read",
+      "description": "List open scenes, or all scenes in the project.",
+      "argument_help": {
+        "all": "List all scenes in the project, even if they are not currently open."
+      },
+      "defaults": {
+        "all": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene list"
+      ]
+    },
+    {
+      "name": "xo_scene_open",
+      "method": "sceneOpen",
+      "namespace": "xo.scene",
+      "effect": "state_change",
+      "description": "Open a scene through the direct scene-open API.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": []
+    },
+    {
+      "name": "xo_scene_reload",
+      "method": "sceneReload",
+      "namespace": "xo.scene",
+      "effect": "protected_operation",
+      "description": "Reload a scene from disk, discarding the in-memory copy.",
+      "argument_help": {
+        "force": "Discard unsaved changes.",
+        "path": "Omit to reload the current scene. force true discards unsaved changes."
+      },
+      "defaults": {
+        "force": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene reload"
+      ]
+    },
+    {
+      "name": "xo_scene_rename",
+      "method": "sceneRename",
+      "namespace": "xo.scene",
+      "effect": "protected_operation",
+      "description": "Rename or move a scene file in the project.",
+      "argument_help": {
+        "new_path": "New scene path, such as res://new.tscn.",
+        "path": "Existing scene path, such as res://old.tscn."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene rename"
+      ]
+    },
+    {
+      "name": "xo_scene_save",
+      "method": "sceneSave",
+      "namespace": "xo.scene",
+      "effect": "protected_operation",
+      "description": "Save the current scene.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene save"
+      ]
+    },
+    {
+      "name": "xo_scene_save_as",
+      "method": "sceneSaveAs",
+      "namespace": "xo.scene",
+      "effect": "protected_operation",
+      "description": "Save the current scene to a new path.",
+      "argument_help": {
+        "path": "New file path for the current scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene save-as"
+      ]
+    },
+    {
+      "name": "xo_scene_state",
+      "method": "sceneState",
+      "namespace": "xo.scene",
+      "effect": "read",
+      "description": "Show unsaved and undo state for the current scene.",
+      "argument_help": {
+        "all": "Also list every open scene and the full undo history."
+      },
+      "defaults": {
+        "all": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene state"
+      ]
+    },
+    {
+      "name": "xo_scene_tree",
+      "method": "sceneTree",
+      "namespace": "xo.scene",
+      "effect": "read",
+      "description": "Show the current scene tree.",
+      "argument_help": {
+        "depth": "Maximum walk depth. Omit for no depth limit.",
+        "limit": "Maximum number of walked nodes to return. Omit for no limit.",
+        "offset": "Number of walked nodes to skip before returning nodes."
+      },
+      "defaults": {
+        "offset": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "scene tree"
+      ]
+    },
+    {
+      "name": "xo_script_attach",
+      "method": "scriptAttach",
+      "namespace": "xo.script",
+      "effect": "undoable_change",
+      "description": "Attach a script to a node in the active scene.",
+      "argument_help": {
+        "node_path": "Absolute node path in the active scene.",
+        "script_path": "Script path, such as res://player/player.gd."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "script attach"
+      ]
+    },
+    {
+      "name": "xo_script_check",
+      "method": "scriptCheck",
+      "namespace": "xo.script",
+      "effect": "read",
+      "description": "Validate a GDScript file and report its diagnostics.",
+      "argument_help": {
+        "path": "Godot path to the script, such as res://player.gd."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "script check"
+      ]
+    },
+    {
+      "name": "xo_script_create",
+      "method": "scriptCreate",
+      "namespace": "xo.script",
+      "effect": "protected_operation",
+      "description": "Create a script file.",
+      "argument_help": {
+        "path": "Godot path for the script, such as res://player/player.gd."
+      },
+      "defaults": {
+        "content": ""
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "script create"
+      ]
+    },
+    {
+      "name": "xo_script_detach",
+      "method": "scriptDetach",
+      "namespace": "xo.script",
+      "effect": "undoable_change",
+      "description": "Detach the script from a node in the active scene.",
+      "argument_help": {
+        "node_path": "Absolute node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "script detach"
+      ]
+    },
+    {
+      "name": "xo_script_outline",
+      "method": "scriptOutline",
+      "namespace": "xo.script",
+      "effect": "read",
+      "description": "Show a script's class_name, base, functions, signals, variables, and constants.",
+      "argument_help": {
+        "path": "Godot path to the script, such as res://player.gd."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "script outline"
+      ]
+    },
+    {
+      "name": "xo_script_patch",
+      "method": "scriptPatch",
+      "namespace": "xo.script",
+      "effect": "protected_operation",
+      "description": "Patch a script file.",
+      "argument_help": {
+        "new_text": "Replacement text. Empty deletes.",
+        "old_text": "Exact substring to find.",
+        "replace_all": "Replace every occurrence instead of requiring uniqueness."
+      },
+      "defaults": {
+        "replace_all": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "script patch"
+      ]
+    },
+    {
+      "name": "xo_shader_create",
+      "method": "shaderCreate",
+      "namespace": "xo.shader",
+      "effect": "protected_operation",
+      "description": "Create a shader or shader include file. The text is validated first; on errors nothing is written.",
+      "argument_help": {
+        "code": "Shader source text. Omit it to write a template for shader_type.",
+        "overwrite": "Replace an existing file.",
+        "path": "Godot path, such as res://shaders/water.gdshader or res://shaders/common.gdshaderinc.",
+        "shader_type": "Template type when code is omitted: spatial, canvas_item, particles, sky or fog."
+      },
+      "defaults": {
+        "overwrite": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "shader create"
+      ]
+    },
+    {
+      "name": "xo_shader_get",
+      "method": "shaderGet",
+      "namespace": "xo.shader",
+      "effect": "read",
+      "description": "Show a shader's code, type, uniforms, render modes and includes.",
+      "argument_help": {
+        "path": "Godot path to the shader or shader include."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "shader get"
+      ]
+    },
+    {
+      "name": "xo_shader_patch",
+      "method": "shaderPatch",
+      "namespace": "xo.shader",
+      "effect": "protected_operation",
+      "description": "Replace exact text in a shader file, validate the result, then write it. On errors nothing is written.",
+      "argument_help": {
+        "new_text": "Replacement text. Empty deletes the text.",
+        "old_text": "Exact text to find.",
+        "replace_all": "Replace every occurrence. Without it, the text must occur once."
+      },
+      "defaults": {
+        "replace_all": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "shader patch"
+      ]
+    },
+    {
+      "name": "xo_shader_validate",
+      "method": "shaderValidate",
+      "namespace": "xo.shader",
+      "effect": "read",
+      "description": "Check shader text or a shader file and report errors and warnings. Writes nothing.",
+      "argument_help": {
+        "base_path": "Godot path that relative #include lines resolve against.",
+        "code": "Shader source text to check. Provide this or path.",
+        "kind": "shader or include. Defaults to the path extension, or shader.",
+        "path": "Godot path to a shader file to check. Provide this or code."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "shader validate"
+      ]
+    },
+    {
+      "name": "xo_signal_connect",
+      "method": "signalConnect",
+      "namespace": "xo.signal",
+      "effect": "undoable_change",
+      "description": "Connect a signal from one node to a target method.",
+      "argument_help": {
+        "method": "Target method name.",
+        "source": "Source node path.",
+        "target": "Target node path."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "signal connect"
+      ]
+    },
+    {
+      "name": "xo_signal_disconnect",
+      "method": "signalDisconnect",
+      "namespace": "xo.signal",
+      "effect": "undoable_change",
+      "description": "Disconnect a signal from a target method.",
+      "argument_help": {
+        "method": "Target method name.",
+        "source": "Source node path.",
+        "target": "Target node path."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "signal disconnect"
+      ]
+    },
+    {
+      "name": "xo_signal_list",
+      "method": "signalList",
+      "namespace": "xo.signal",
+      "effect": "read",
+      "description": "List signals for a node.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "signal list"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_clear",
+      "method": "spriteFramesAnimationClear",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Remove all frames from one animation while keeping the animation entry.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation clear"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_clear_all",
+      "method": "spriteFramesAnimationClearAll",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Remove all SpriteFrames animations and recreate an empty default animation.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation clear-all"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_create",
+      "method": "spriteFramesAnimationCreate",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Create an empty animation, optionally overriding Godot's default FPS and loop mode.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation create"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_duplicate",
+      "method": "spriteFramesAnimationDuplicate",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Create a new animation by copying another animation's FPS, loop mode, frames, and durations.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation duplicate"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_get",
+      "method": "spriteFramesAnimationGet",
+      "namespace": "xo.spriteframes",
+      "effect": "read",
+      "description": "Show FPS, loop mode, frame count, autoplay, and current-state details for one animation.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation get"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_list",
+      "method": "spriteFramesAnimationList",
+      "namespace": "xo.spriteframes",
+      "effect": "read",
+      "description": "List animation names with FPS, loop mode, frame count, autoplay, and current-state markers.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation list"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_remove",
+      "method": "spriteFramesAnimationRemove",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Remove an animation and retarget referencing AnimatedSprite nodes when needed.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation remove"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_rename",
+      "method": "spriteFramesAnimationRename",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Rename an animation and update referencing AnimatedSprite current/autoplay names.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation rename"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_animation_set",
+      "method": "spriteFramesAnimationSet",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Update an animation's FPS, loop mode, or both.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes animation set"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_assign",
+      "method": "animatedSpriteAssignFrames",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Assign, create, or clear the SpriteFrames resource on an AnimatedSprite node.",
+      "argument_help": {},
+      "defaults": {
+        "clear": false,
+        "new": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes assign"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_add",
+      "method": "spriteFramesFrameAdd",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Add one or more Texture2D resources as frames in a SpriteFrames animation.",
+      "argument_help": {},
+      "defaults": {
+        "duration": 1
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame add"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_add_empty",
+      "method": "spriteFramesFrameAddEmpty",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Insert a placeholder frame with no texture into a SpriteFrames animation.",
+      "argument_help": {},
+      "defaults": {
+        "duration": 1
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame add-empty"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_add_sheet",
+      "method": "spriteFramesFrameAddSheet",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Slice a sprite sheet texture into AtlasTexture frames.",
+      "argument_help": {},
+      "defaults": {
+        "duration": 1,
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "order": "lr-tb",
+        "separation": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame add-sheet"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_copy",
+      "method": "spriteFramesFrameCopy",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Copy frames, including texture references and durations, from one animation to another.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame copy"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_duration",
+      "method": "spriteFramesFrameDuration",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Set the same relative duration multiplier on one or more frames.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame duration"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_get",
+      "method": "spriteFramesFrameGet",
+      "namespace": "xo.spriteframes",
+      "effect": "read",
+      "description": "Show one frame's texture, AtlasTexture region, and relative duration.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame get"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_list",
+      "method": "spriteFramesFrameList",
+      "namespace": "xo.spriteframes",
+      "effect": "read",
+      "description": "List frame indexes with texture paths, AtlasTexture regions, and relative durations.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame list"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_move",
+      "method": "spriteFramesFrameMove",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Move one frame to a new zero-based index in the same animation.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame move"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_remove",
+      "method": "spriteFramesFrameRemove",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Remove one or more zero-based frame indexes from an animation.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame remove"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_frame_set",
+      "method": "spriteFramesFrameSet",
+      "namespace": "xo.spriteframes",
+      "effect": "undoable_change",
+      "description": "Replace one frame's texture, duration, or both.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes frame set"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_info",
+      "method": "spriteFramesInfo",
+      "namespace": "xo.spriteframes",
+      "effect": "read",
+      "description": "Show target path, animation counts, frame counts, and node playback state.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes info"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_sprite_get",
+      "method": "animatedSpriteGet",
+      "namespace": "xo.spriteframes",
+      "effect": "read",
+      "description": "Show an AnimatedSprite node's assigned resource, current animation, frame, and playback state.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes sprite get"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_sprite_pause",
+      "method": "animatedSpritePause",
+      "namespace": "xo.spriteframes",
+      "effect": "state_change",
+      "description": "Pause AnimatedSprite playback without resetting frame progress.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes sprite pause"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_sprite_play",
+      "method": "animatedSpritePlay",
+      "namespace": "xo.spriteframes",
+      "effect": "protected_operation",
+      "description": "Start or resume AnimatedSprite playback, optionally switching animation first.",
+      "argument_help": {},
+      "defaults": {
+        "custom_speed": 1,
+        "from_end": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes sprite play"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_sprite_play_backwards",
+      "method": "animatedSpritePlayBackwards",
+      "namespace": "xo.spriteframes",
+      "effect": "protected_operation",
+      "description": "Play the assigned AnimatedSprite animation backwards.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes sprite play-backwards"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_sprite_set",
+      "method": "animatedSpriteSet",
+      "namespace": "xo.spriteframes",
+      "effect": "protected_operation",
+      "description": "Set an AnimatedSprite node's animation, autoplay, frame, frame progress, or speed scale.",
+      "argument_help": {},
+      "defaults": {
+        "clear_autoplay": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes sprite set"
+      ]
+    },
+    {
+      "name": "xo_spriteframes_sprite_stop",
+      "method": "animatedSpriteStop",
+      "namespace": "xo.spriteframes",
+      "effect": "protected_operation",
+      "description": "Stop AnimatedSprite playback and reset playback position.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "spriteframes sprite stop"
+      ]
+    },
+    {
+      "name": "xo_test_last",
+      "method": "testLast",
+      "namespace": "xo.test",
+      "effect": "read",
+      "description": "Show the report of the previous test run.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "test last"
+      ]
+    },
+    {
+      "name": "xo_test_list",
+      "method": "testList",
+      "namespace": "xo.test",
+      "effect": "read",
+      "description": "List test suites and their tests.",
+      "argument_help": {
+        "root": "Directory to search, such as res://tests. Defaults to res://."
+      },
+      "defaults": {
+        "suites": []
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "test list"
+      ]
+    },
+    {
+      "name": "xo_test_run",
+      "method": "testRun",
+      "namespace": "xo.test",
+      "effect": "protected_operation",
+      "description": "Run test suites and return their results.",
+      "argument_help": {
+        "exclude": "Skip tests (and suites) matching these names (glob with *).",
+        "root": "Directory to search, such as res://tests. Defaults to res://."
+      },
+      "defaults": {
+        "exclude": [],
+        "suites": [],
+        "tests": []
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "test run"
+      ]
+    },
+    {
+      "name": "xo_theme_apply",
+      "method": "themeApply",
+      "namespace": "xo.theme",
+      "effect": "undoable_change",
+      "description": "Assign a theme to a Control subtree, or clear it.",
+      "argument_help": {
+        "clear": "Remove the node's theme."
+      },
+      "defaults": {
+        "clear": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "theme apply"
+      ]
+    },
+    {
+      "name": "xo_theme_set",
+      "method": "themeSet",
+      "namespace": "xo.theme",
+      "effect": "protected_operation",
+      "description": "Set theme colors, constants, font sizes, fonts, and icons for a control class.",
+      "argument_help": {
+        "fonts": "Font items: item name to a Font resource path, such as {\"font\": \"res://fonts/title.ttf\"}.",
+        "icons": "Icon items: item name to a Texture2D resource path.",
+        "path": "Theme resource path.",
+        "theme_type": "Control class the items belong to, such as Button or Label."
+      },
+      "defaults": {
+        "colors": {},
+        "constants": {},
+        "font_sizes": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "theme set"
+      ]
+    },
+    {
+      "name": "xo_theme_stylebox",
+      "method": "themeStyleBox",
+      "namespace": "xo.theme",
+      "effect": "protected_operation",
+      "description": "Build a StyleBoxFlat or a nine-slice StyleBoxTexture and assign it to a theme item.",
+      "argument_help": {
+        "antialias": "Anti-aliasing.",
+        "axis_stretch": "Texture box: stretch, tile or tile_fit.",
+        "border_color": "Color value. Use a finite number array of the required length or an explicit variant_expression.",
+        "box_type": "flat (default) or texture for a nine-slice StyleBoxTexture.",
+        "draw_center": "Texture box: draw the center slice.",
+        "item": "Style item name: normal, hover, pressed, disabled, focus, panel, ...",
+        "modulate_color": "Color value. Use a finite number array of the required length or an explicit variant_expression.",
+        "path": "Theme resource path.",
+        "shadow_color": "Color value. Use a finite number array of the required length or an explicit variant_expression.",
+        "texture": "Texture box: Texture2D resource path.",
+        "texture_margins": "Texture box: nine-slice margins, one value or left, top, right, bottom.",
+        "theme_type": "Control class, such as Button or PanelContainer."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "bg_color",
+        "border_color",
+        "modulate_color",
+        "shadow_color"
+      ],
+      "variant_types": {
+        "bg_color": "Color",
+        "border_color": "Color",
+        "modulate_color": "Color",
+        "shadow_color": "Color"
+      },
+      "image_fields": [],
+      "cli_aliases": [
+        "theme stylebox"
+      ]
+    },
+    {
+      "name": "xo_tilemap_cell_erase",
+      "method": "tileMapCellErase",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Erase one TileMapLayer cell.",
+      "argument_help": {
+        "cell": "Cell coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap cell erase"
+      ]
+    },
+    {
+      "name": "xo_tilemap_cell_get",
+      "method": "tileMapCellGet",
+      "namespace": "xo.tilemap",
+      "effect": "read",
+      "description": "Read one TileMapLayer cell.",
+      "argument_help": {
+        "cell": "Cell coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap cell get"
+      ]
+    },
+    {
+      "name": "xo_tilemap_cell_list",
+      "method": "tileMapCellList",
+      "namespace": "xo.tilemap",
+      "effect": "read",
+      "description": "List used TileMapLayer cells.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "limit": "Maximum cells to return.",
+        "offset": "Number of cells to skip.",
+        "rect": "Optional cell rectangle as X,Y,W,H."
+      },
+      "defaults": {
+        "offset": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap cell list"
+      ]
+    },
+    {
+      "name": "xo_tilemap_cell_set",
+      "method": "tileMapCellSet",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Set one TileMapLayer cell.",
+      "argument_help": {
+        "alternative": "Alternative tile id.",
+        "cell": "Cell coordinate as X,Y.",
+        "coords": "Tile atlas coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "source": "TileSet source id."
+      },
+      "defaults": {
+        "alternative": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap cell set"
+      ]
+    },
+    {
+      "name": "xo_tilemap_convert",
+      "method": "tileMapConvert",
+      "namespace": "xo.tilemap",
+      "effect": "protected_operation",
+      "description": "Convert a deprecated TileMap node into TileMapLayer child nodes.",
+      "argument_help": {
+        "tile_map_path": "TileMap node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap convert"
+      ]
+    },
+    {
+      "name": "xo_tilemap_draw_bucket",
+      "method": "tileMapDrawBucket",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Bucket-fill TileMapLayer cells.",
+      "argument_help": {
+        "contiguous": "Only fill matching cells connected to the seed cell.",
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {
+        "alternative": 0,
+        "contiguous": false,
+        "erase": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap draw bucket"
+      ]
+    },
+    {
+      "name": "xo_tilemap_draw_line",
+      "method": "tileMapDrawLine",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Draw a TileMapLayer line.",
+      "argument_help": {
+        "from": "Start cell coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "to": "End cell coordinate as X,Y."
+      },
+      "defaults": {
+        "alternative": 0,
+        "erase": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap draw line"
+      ]
+    },
+    {
+      "name": "xo_tilemap_draw_paint",
+      "method": "tileMapDrawPaint",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Paint one TileMapLayer cell.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {
+        "alternative": 0,
+        "erase": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap draw paint"
+      ]
+    },
+    {
+      "name": "xo_tilemap_draw_rect",
+      "method": "tileMapDrawRect",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Draw a filled TileMapLayer rectangle.",
+      "argument_help": {
+        "from": "First corner cell coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "to": "Opposite corner cell coordinate as X,Y."
+      },
+      "defaults": {
+        "alternative": 0,
+        "erase": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap draw rect"
+      ]
+    },
+    {
+      "name": "xo_tilemap_pattern_add_from_selection",
+      "method": "tileMapPatternAddFromSelection",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Save the command-side TileMapLayer selection as a TileSet pattern.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap pattern add-from-selection"
+      ]
+    },
+    {
+      "name": "xo_tilemap_pattern_list",
+      "method": "tileMapPatternList",
+      "namespace": "xo.tilemap",
+      "effect": "read",
+      "description": "List TileSet patterns used by a TileMapLayer.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap pattern list"
+      ]
+    },
+    {
+      "name": "xo_tilemap_pattern_paint",
+      "method": "tileMapPatternPaint",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Paint a saved TileSet pattern into a TileMapLayer.",
+      "argument_help": {
+        "at": "Destination cell coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "pattern_index": "TileSet pattern index."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap pattern paint"
+      ]
+    },
+    {
+      "name": "xo_tilemap_pattern_remove",
+      "method": "tileMapPatternRemove",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Remove a TileSet pattern used by a TileMapLayer.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "pattern_index": "TileSet pattern index."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap pattern remove"
+      ]
+    },
+    {
+      "name": "xo_tilemap_pattern_transform",
+      "method": "tileMapPatternTransform",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Transform a saved TileSet pattern.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "pattern_index": "TileSet pattern index.",
+        "transform": "Pattern transform: rotate-90, rotate-180, rotate-270, flip-h, or flip-v."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap pattern transform"
+      ]
+    },
+    {
+      "name": "xo_tilemap_selection_clear",
+      "method": "tileMapSelectionClear",
+      "namespace": "xo.tilemap",
+      "effect": "state_change",
+      "description": "Clear the selected TileMapLayer cells.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap selection clear"
+      ]
+    },
+    {
+      "name": "xo_tilemap_selection_get",
+      "method": "tileMapSelectionGet",
+      "namespace": "xo.tilemap",
+      "effect": "read",
+      "description": "Show the selected TileMapLayer cells.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap selection get"
+      ]
+    },
+    {
+      "name": "xo_tilemap_selection_move",
+      "method": "tileMapSelectionMove",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Move selected non-empty TileMapLayer cells by a delta.",
+      "argument_help": {
+        "delta": "Move delta as DX,DY.",
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap selection move"
+      ]
+    },
+    {
+      "name": "xo_tilemap_selection_pick",
+      "method": "tileMapSelectionPick",
+      "namespace": "xo.tilemap",
+      "effect": "state_change",
+      "description": "Select non-empty TileMapLayer cells in a rectangle.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "rect": "Selection rectangle as X,Y,W,H."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap selection pick"
+      ]
+    },
+    {
+      "name": "xo_tilemap_selection_set",
+      "method": "tileMapSelectionSet",
+      "namespace": "xo.tilemap",
+      "effect": "state_change",
+      "description": "Replace the selected TileMapLayer cells.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap selection set"
+      ]
+    },
+    {
+      "name": "xo_tilemap_settings_get",
+      "method": "tileMapSettingsGet",
+      "namespace": "xo.tilemap",
+      "effect": "read",
+      "description": "Show TileMap editor settings.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap settings get"
+      ]
+    },
+    {
+      "name": "xo_tilemap_settings_set",
+      "method": "tileMapSettingsSet",
+      "namespace": "xo.tilemap",
+      "effect": "protected_operation",
+      "description": "Update TileMap editor settings.",
+      "argument_help": {
+        "grid": "Show the TileMap editor grid.",
+        "highlight_selected": "Highlight the selected TileMapLayer."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap settings set"
+      ]
+    },
+    {
+      "name": "xo_tilemap_terrain_bucket",
+      "method": "tileMapTerrainBucket",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Bucket-fill TileMapLayer terrain.",
+      "argument_help": {
+        "contiguous": "Only fill terrain cells connected to the seed cell.",
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {
+        "contiguous": false,
+        "erase": false,
+        "type": "terrain"
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap terrain bucket"
+      ]
+    },
+    {
+      "name": "xo_tilemap_terrain_line",
+      "method": "tileMapTerrainLine",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Paint terrain along a TileMapLayer line.",
+      "argument_help": {
+        "from": "Start cell coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "to": "End cell coordinate as X,Y."
+      },
+      "defaults": {
+        "erase": false,
+        "type": "terrain"
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap terrain line"
+      ]
+    },
+    {
+      "name": "xo_tilemap_terrain_list",
+      "method": "tileMapTerrainList",
+      "namespace": "xo.tilemap",
+      "effect": "read",
+      "description": "List TileSet terrains used by a TileMapLayer.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap terrain list"
+      ]
+    },
+    {
+      "name": "xo_tilemap_terrain_paint",
+      "method": "tileMapTerrainPaint",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Paint terrain at one TileMapLayer cell.",
+      "argument_help": {
+        "layer_path": "TileMapLayer node path in the active scene."
+      },
+      "defaults": {
+        "erase": false,
+        "type": "terrain"
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap terrain paint"
+      ]
+    },
+    {
+      "name": "xo_tilemap_terrain_rect",
+      "method": "tileMapTerrainRect",
+      "namespace": "xo.tilemap",
+      "effect": "undoable_change",
+      "description": "Paint terrain inside a TileMapLayer rectangle.",
+      "argument_help": {
+        "from": "First corner cell coordinate as X,Y.",
+        "layer_path": "TileMapLayer node path in the active scene.",
+        "to": "Opposite corner cell coordinate as X,Y."
+      },
+      "defaults": {
+        "erase": false,
+        "type": "terrain"
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tilemap terrain rect"
+      ]
+    },
+    {
+      "name": "xo_tileset_alternative_create",
+      "method": "tileSetAlternativeCreate",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Create an alternative tile id.",
+      "argument_help": {
+        "alternative_id": "Explicit alternative id. Defaults to the next available id.",
+        "coords": "Base tile atlas coordinate as X,Y.",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset alternative create"
+      ]
+    },
+    {
+      "name": "xo_tileset_alternative_remove",
+      "method": "tileSetAlternativeRemove",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove an alternative tile id.",
+      "argument_help": {
+        "alternative": "Alternative tile id to remove.",
+        "coords": "Base tile atlas coordinate as X,Y.",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset alternative remove"
+      ]
+    },
+    {
+      "name": "xo_tileset_alternative_rename",
+      "method": "tileSetAlternativeRename",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Rename an alternative tile id.",
+      "argument_help": {
+        "alternative": "Existing alternative tile id.",
+        "coords": "Base tile atlas coordinate as X,Y.",
+        "new_alternative": "New alternative tile id.",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset alternative rename"
+      ]
+    },
+    {
+      "name": "xo_tileset_info",
+      "method": "tileSetInfo",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "Show TileSet summary metadata.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset info"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_cleanup",
+      "method": "tileSetProxyCleanup",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove invalid TileSet tile proxies.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy cleanup"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_clear",
+      "method": "tileSetProxyClear",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove all TileSet tile proxies.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy clear"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_list",
+      "method": "tileSetProxyList",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "List TileSet tile proxies.",
+      "argument_help": {
+        "level": "Proxy level to list: source, coords, or alternative. Defaults to all levels."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy list"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_map",
+      "method": "tileSetProxyMap",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "Resolve a tile through TileSet proxy mappings.",
+      "argument_help": {
+        "alternative": "Alternative id to map.",
+        "coords": "Atlas coordinate to map as X,Y.",
+        "source": "Source id to map."
+      },
+      "defaults": {
+        "alternative": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy map"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_remove_alternative",
+      "method": "tileSetProxyRemoveAlternative",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove an alternative-level TileSet proxy.",
+      "argument_help": {
+        "alternative_from": "Alternative id mapped by the proxy.",
+        "coords_from": "Atlas coordinate mapped by the proxy as X,Y.",
+        "source_from": "Source id mapped by the proxy."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy remove-alternative"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_remove_coords",
+      "method": "tileSetProxyRemoveCoords",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove a coords-level TileSet proxy.",
+      "argument_help": {
+        "coords_from": "Atlas coordinate mapped by the proxy as X,Y.",
+        "source_from": "Source id mapped by the proxy."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy remove-coords"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_remove_source",
+      "method": "tileSetProxyRemoveSource",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove a source-level TileSet proxy.",
+      "argument_help": {
+        "source_from": "Source id mapped by the proxy."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy remove-source"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_set_alternative",
+      "method": "tileSetProxySetAlternative",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Create or replace an alternative-level TileSet proxy.",
+      "argument_help": {
+        "alternative_from": "Alternative id to map from.",
+        "alternative_to": "Alternative id to map to.",
+        "coords_from": "Atlas coordinate to map from as X,Y.",
+        "coords_to": "Atlas coordinate to map to as X,Y.",
+        "source_from": "Source id to map from.",
+        "source_to": "Source id to map to."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy set-alternative"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_set_coords",
+      "method": "tileSetProxySetCoords",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Create or replace a coords-level TileSet proxy.",
+      "argument_help": {
+        "coords_from": "Atlas coordinate to map from as X,Y.",
+        "coords_to": "Atlas coordinate to map to as X,Y.",
+        "source_from": "Source id to map from.",
+        "source_to": "Source id to map to."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy set-coords"
+      ]
+    },
+    {
+      "name": "xo_tileset_proxy_set_source",
+      "method": "tileSetProxySetSource",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Create or replace a source-level TileSet proxy.",
+      "argument_help": {
+        "source_from": "Source id to map from.",
+        "source_to": "Source id to map to."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset proxy set-source"
+      ]
+    },
+    {
+      "name": "xo_tileset_scene_add",
+      "method": "tileSetSceneAdd",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Add a scene tile to a scenes collection source.",
+      "argument_help": {
+        "scene_id": "Explicit scene tile id. Defaults to the next available id.",
+        "scene_path": "PackedScene resource path.",
+        "source_id": "TileSet scenes collection source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset scene add"
+      ]
+    },
+    {
+      "name": "xo_tileset_scene_list",
+      "method": "tileSetSceneList",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "List scene tiles in a scenes collection source.",
+      "argument_help": {
+        "source_id": "TileSet scenes collection source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset scene list"
+      ]
+    },
+    {
+      "name": "xo_tileset_scene_remove",
+      "method": "tileSetSceneRemove",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove a scene tile from a scenes collection source.",
+      "argument_help": {
+        "scene_id": "Scene tile id.",
+        "source_id": "TileSet scenes collection source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset scene remove"
+      ]
+    },
+    {
+      "name": "xo_tileset_scene_set",
+      "method": "tileSetSceneSet",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Set a scene tile property.",
+      "argument_help": {
+        "property_name": "Property name: id, scene, or display_placeholder.",
+        "scene_id": "Scene tile id.",
+        "source_id": "TileSet scenes collection source id.",
+        "value": "Property value."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset scene set"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_add_atlas",
+      "method": "tileSetSourceAddAtlas",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Add an atlas source to a TileSet.",
+      "argument_help": {
+        "source_id": "Explicit source id. Defaults to the next available id.",
+        "texture_path": "Texture resource path for the atlas source.",
+        "texture_region_size": "Texture region size as X,Y. Defaults to the TileSet tile size."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset source add-atlas"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_add_scenes",
+      "method": "tileSetSourceAddScenes",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Add a scenes collection source to a TileSet.",
+      "argument_help": {
+        "source_id": "Explicit source id. Defaults to the next available id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset source add-scenes"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_export_image",
+      "method": "tileSetExportImage",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "Return an atlas source texture image and its metadata.",
+      "argument_help": {
+        "max_size": "Downscale so the longest side is at most this many pixels (0 keeps the original).",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {
+        "max_size": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [
+        "image_base64"
+      ],
+      "cli_aliases": [
+        "tileset source export-image"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_get",
+      "method": "tileSetSourceGet",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "Read TileSet source properties.",
+      "argument_help": {
+        "properties": "Optional source property names. Omit to read all public properties.",
+        "source_id": "TileSet source id."
+      },
+      "defaults": {
+        "properties": []
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset source get"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_list",
+      "method": "tileSetSourceList",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "List TileSet sources.",
+      "argument_help": {},
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset source list"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_merge",
+      "method": "tileSetSourceMerge",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Merge atlas sources into one generated atlas source.",
+      "argument_help": {
+        "delete_originals": "Remove the original atlas sources after the merged source is added.",
+        "max_columns": "Maximum number of atlas columns in the generated merged texture.",
+        "source_ids": "TileSet atlas source ids to merge."
+      },
+      "defaults": {
+        "delete_originals": false,
+        "max_columns": 8
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset source merge"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_remove",
+      "method": "tileSetSourceRemove",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove a TileSet source.",
+      "argument_help": {
+        "source_id": "TileSet source id to remove."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset source remove"
+      ]
+    },
+    {
+      "name": "xo_tileset_source_set",
+      "method": "tileSetSourceSet",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Set a TileSet source property.",
+      "argument_help": {
+        "property_name": "Source property name.",
+        "source_id": "TileSet source id.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {},
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset source set"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_auto_create",
+      "method": "tileSetTileAutoCreate",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Create missing atlas tiles where the texture region is not transparent.",
+      "argument_help": {
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile auto-create"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_auto_remove_transparent",
+      "method": "tileSetTileAutoRemoveTransparent",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove atlas tiles whose texture region is fully transparent.",
+      "argument_help": {
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile auto-remove-transparent"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_cleanup_outside_texture",
+      "method": "tileSetTileCleanupOutsideTexture",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove atlas tiles that no longer fit inside the source texture.",
+      "argument_help": {
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile cleanup-outside-texture"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_create",
+      "method": "tileSetTileCreate",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Create one base atlas tile.",
+      "argument_help": {
+        "coords": "Tile atlas coordinate as X,Y.",
+        "size": "Tile size in atlas cells as X,Y.",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {
+        "size": {
+          "x": 1,
+          "y": 1
+        }
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile create"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_get",
+      "method": "tileSetTileGet",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "Read TileData properties for one atlas tile.",
+      "argument_help": {
+        "alternative": "Alternative tile id to inspect. Use 0 for the base tile.",
+        "coords": "Tile atlas coordinate as X,Y.",
+        "properties": "Optional TileData property names. Omit to read all public TileData properties.",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {
+        "alternative": 0,
+        "properties": []
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile get"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_list",
+      "method": "tileSetTileList",
+      "namespace": "xo.tileset",
+      "effect": "read",
+      "description": "List atlas tiles in one TileSet source.",
+      "argument_help": {
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {
+        "include_alternatives": false
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile list"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_move",
+      "method": "tileSetTileMove",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Move or resize one base atlas tile.",
+      "argument_help": {
+        "coords": "Existing tile atlas coordinate as X,Y.",
+        "new_coords": "New tile atlas coordinate as X,Y.",
+        "new_size": "New tile size in atlas cells as X,Y. Defaults to current size.",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile move"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_remove",
+      "method": "tileSetTileRemove",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Remove one base atlas tile.",
+      "argument_help": {
+        "coords": "Tile atlas coordinate as X,Y.",
+        "source_id": "TileSet atlas source id."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile remove"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_set",
+      "method": "tileSetTileSet",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Set one TileData property on one atlas tile.",
+      "argument_help": {
+        "alternative": "Alternative tile id to edit. Use 0 for the base tile.",
+        "coords": "Tile atlas coordinate as X,Y.",
+        "property_name": "TileData property name.",
+        "source_id": "TileSet atlas source id.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "alternative": 0
+      },
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile set"
+      ]
+    },
+    {
+      "name": "xo_tileset_tile_set_many",
+      "method": "tileSetTileSetMany",
+      "namespace": "xo.tileset",
+      "effect": "undoable_change",
+      "description": "Set one TileData property on many atlas tiles.",
+      "argument_help": {
+        "alternative": "Alternative tile id to edit for every listed coordinate. Use 0 for base tiles.",
+        "property_name": "TileData property name to set on every listed tile.",
+        "source_id": "TileSet atlas source id.",
+        "value": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "alternative": 0
+      },
+      "variant_fields": [
+        "value"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "tileset tile set-many"
+      ]
+    },
+    {
+      "name": "xo_ui_anchor",
+      "method": "uiAnchor",
+      "namespace": "xo.ui",
+      "effect": "undoable_change",
+      "description": "Apply a Control anchor preset.",
+      "argument_help": {
+        "margin": "Margin in pixels (negatives allowed).",
+        "preset": "full_rect, center, top_left, top_wide, left_wide, bottom_wide, hcenter_wide, ... (Control.LayoutPreset names)."
+      },
+      "defaults": {
+        "margin": 0
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "ui anchor"
+      ]
+    },
+    {
+      "name": "xo_ui_build",
+      "method": "uiBuild",
+      "namespace": "xo.ui",
+      "effect": "undoable_change",
+      "description": "Create a nested Control tree from a JSON spec, validated first.",
+      "argument_help": {
+        "dry_run": "Validate the spec without creating nodes.",
+        "spec": "Inline JSON spec.",
+        "spec.props.*": "A literal value or an explicit variant_expression. Strings are literal strings. For a typed value, use {variant_expression: \"Color(1, 0, 0)\"}."
+      },
+      "defaults": {
+        "dry_run": false,
+        "parent_path": "/"
+      },
+      "variant_fields": [
+        "spec.props.*"
+      ],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "ui build"
+      ]
+    },
+    {
+      "name": "xo_ui_draw",
+      "method": "uiDraw",
+      "namespace": "xo.ui",
+      "effect": "protected_operation",
+      "description": "Attach a declarative vector-drawing recipe to a Control or Node2D.",
+      "argument_help": {
+        "recipe": "Inline JSON recipe."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "ui draw"
+      ]
+    },
+    {
+      "name": "xo_ui_override",
+      "method": "uiOverride",
+      "namespace": "xo.ui",
+      "effect": "undoable_change",
+      "description": "Set or clear theme overrides on one Control, as one undo action.",
+      "argument_help": {
+        "clear": "Overrides to remove, GROUP/NAME, such as styles/normal. Groups: styles, fonts, icons, colors, constants, font_sizes.",
+        "colors": "Color overrides: item name to #hex or r,g,b,a.",
+        "constants": "Constant overrides: item name to an integer.",
+        "font_sizes": "Font size overrides: item name to an integer.",
+        "fonts": "Font overrides: item name to a Font resource path.",
+        "icons": "Icon overrides: item name to a Texture2D resource path.",
+        "node_path": "Absolute Control path.",
+        "styleboxes": "Style overrides: item name to a StyleBox resource path."
+      },
+      "defaults": {
+        "clear": [],
+        "colors": {},
+        "constants": {},
+        "font_sizes": {},
+        "fonts": {},
+        "icons": {},
+        "styleboxes": {}
+      },
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "ui override"
+      ]
+    },
+    {
+      "name": "xo_ui_text",
+      "method": "uiText",
+      "namespace": "xo.ui",
+      "effect": "undoable_change",
+      "description": "Set the text of a Label, Button, LineEdit, RichTextLabel, ...",
+      "argument_help": {
+        "text": "Plain text (no quoting needed)."
+      },
+      "defaults": {},
+      "variant_fields": [],
+      "variant_types": {},
+      "image_fields": [],
+      "cli_aliases": [
+        "ui text"
+      ]
+    }
+  ]
+}
