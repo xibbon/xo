@@ -125,7 +125,8 @@ void owned_nodes(Node *node, Node *owner, std::vector<Node *> &out) {
 
 /// normalizedChildInsertIndex in the Swift server.
 int32_t child_insert_index(const std::optional<std::int64_t> &requested, Node *parent, bool for_reparent) {
-    const int64_t count = std::max<int64_t>(parent->get_child_count(true), 0);
+    // move_child and reparent positions do not count internal children.
+    const int64_t count = std::max<int64_t>(parent->get_child_count(false), 0);
     const int64_t last = for_reparent ? count : std::max<int64_t>(count - 1, 0);
     if (!requested || *requested < 0)
         return static_cast<int32_t>(last);

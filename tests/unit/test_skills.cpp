@@ -120,6 +120,11 @@ TEST_CASE("versions") {
     CHECK(version_older("1.9", "1.10"));
     CHECK(!version_older("1.10", "1.9"));
     CHECK(!version_older("1.0", "1.0.0"));
+    CHECK(version_older("1.2.0-preview", "1.2.0"));
+    CHECK(!version_older("1.2.0", "1.2.0-preview"));
+    CHECK(!version_older("1.2.0-preview", "1.2.0-preview"));
+    CHECK(version_older("1.2.0-preview.1", "1.2.0-preview.2"));
+    CHECK(version_older("1.1.0", "1.2.0-preview"));
 }
 
 TEST_CASE("the catalog has unique ids, and Cursor has no global folder") {

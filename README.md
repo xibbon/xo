@@ -1,12 +1,13 @@
 # xoplat: `xo` for stock Godot
 
-`xo` is a command-line tool that controls a running Godot editor. It is a C++
-port of the Swift `xo` in `../74xogot`, for Windows, Linux and macOS, and it
-works with a normal Godot 4.4+ install.
+`xo` is a command-line tool and embedded Code-Mode MCP server that controls a
+running Godot editor. It is a C++ port of the Swift `xo` in `../74xogot`, for
+Windows, Linux and macOS, and it works with a normal Godot 4.4+ install.
 
 It has two parts:
 
-- **`xo`**: a small native CLI. It finds a running editor, or starts one, and
+- **`xo`**: a small native CLI with an embedded QuickJS-ng Code-Mode runtime
+  (`xo mcp`, `xo js`, `xo api`). It finds a running editor, or starts one, and
   sends JSON-RPC requests to it.
 - **The xo addon**: a godot-cpp GDExtension (`addons/xo/`) that runs inside the
   editor and answers the requests through the public Godot API.
@@ -64,48 +65,165 @@ xo editor quit --save
 xo doctor                                # diagnose each link from xo to the editor
 ```
 
-### MCP server & Code-Mode (`xo mcp`, `xo js`, `xo api`)
+## Code-Mode MCP & JS (`xo mcp`, `xo js`, `xo api`)
 
-`xo` ships an embedded QuickJS-ng Code-Mode runtime with **zero external runtime
-dependencies** (no Node.js or Python needed). It exposes 3 MCP tools —
-`xo_search` (summary-first discovery, read-only), `xo_inspect` (read-only JS
-sandbox), and `xo_execute` (full JS sandbox) — ready for standalone MCP hosts
-and ACP clients (`session/new.mcpServers`).
+`xo` ships an embedded QuickJS-ng JavaScript Code-Mode runtime with **zero
+external runtime dependencies** (no Node.js, Bun, or Python needed). Instead of
+registering ~300 individual MCP tools on every turn, `xo mcp` exposes **3 MCP
+tools** with accurate `ToolAnnotations`:
 
-Standalone MCP configuration (`.mcp.json`, Claude Code, Cursor, Codex, VS Code):
+| MCP Tool | Annotations | Purpose |
+|---|---|---|
+| `xo_search` | `readOnlyHint: true`, `idempotentHint: true` | Progressive, summary-only discovery (`search`, `describe_tool` for 1–10 tools, `describe_namespace`, `list_namespaces`). |
+| `xo_inspect` | `readOnlyHint: true`, `idempotentHint: true` | **Runtime-enforced read-only** JS sandbox for querying trees, inspecting properties/diagnostics, taking screenshots, and running read-only `dry_run: true` batches. |
+| `xo_execute` | `readOnlyHint: false`, `destructiveHint: true` | Full JS sandbox for scene/node/script/resource mutations, atomic `xo_batch` edits, running/testing the game, and GDScript evaluation. |
 
-```json
-{
-  "mcpServers": {
-    "godot-xo": {
-      "command": "addons/xo/cli/macos-universal/xo",
-      "args": ["mcp"]
-    }
-  }
-}
-```
+Hosts such as Claude Code, Cursor, Codex, and VS Code can auto-approve
+`xo_search` and `xo_inspect` without prompts while keeping scene/file mutations
+gated behind `xo_execute`.
 
-Use `addons/xo/cli/windows-x86_64/xo.exe` on Windows or `linux-x86_64/xo` on
-Linux. Optional flags on `xo mcp`: `--app <name>`, `--connect host:port --token T`,
-`--read-only`, `--no-eval`, `--allow-quit`, `--timeout <ms>`.
+### Installing & configuring `xo mcp`
 
-For shell-only agents, CI, or Windows PowerShell/`cmd.exe` without MCP, use the
-exact same embedded runtime on the CLI:
+1. **Install the addon in your Godot project** (either unzip
+   `addon-xo-<version>.zip` into the project root or run
+   `xo addon install --path <project>`). The addon bundles `xo` for every
+   platform under `addons/xo/cli/`:
+   - macOS: `addons/xo/cli/macos-universal/xo`
+   - Windows x64: `addons/xo/cli/windows-x86_64/xo.exe`
+   - Windows ARM64: `addons/xo/cli/windows-arm64/xo.exe`
+   - Linux x64: `addons/xo/cli/linux-x86_64/xo`
+   - Linux ARM64: `addons/xo/cli/linux-arm64/xo`
+
+   If `xo` is already on your `PATH`, you can use `"command": "xo"` instead of
+   the bundled path.
+
+2. **Register `xo mcp` with your coding agent:**
+
+   - **Claude Code** (CLI one-liner or project `.mcp.json`):
+
+     ```sh
+     claude mcp add godot-xo -- addons/xo/cli/macos-universal/xo mcp
+     ```
+
+     Or commit a project `.mcp.json`:
+
+     ```json
+     {
+       "mcpServers": {
+         "godot-xo": {
+           "command": "addons/xo/cli/macos-universal/xo",
+           "args": ["mcp"]
+         }
+       }
+     }
+     ```
+
+   - **Cursor** (`.cursor/mcp.json`): same `mcpServers` JSON block as above.
+   - **Codex CLI** (`codex mcp add` or `~/.codex/config.toml`):
+
+     ```sh
+     codex mcp add godot-xo -- addons/xo/cli/macos-universal/xo mcp
+     ```
+
+     ```toml
+     [mcp_servers.godot-xo]
+     command = "addons/xo/cli/macos-universal/xo"
+     args = ["mcp"]
+     ```
+
+   - **VS Code / GitHub Copilot** (`.vscode/mcp.json`):
+
+     ```json
+     {
+       "servers": {
+         "godot-xo": {
+           "type": "stdio",
+           "command": "addons/xo/cli/macos-universal/xo",
+           "args": ["mcp"]
+         }
+       }
+     }
+     ```
+
+   - **ACP clients** (Zed, JetBrains, etc.): pass `xo` with
+     `["mcp", "--app", "<instance-name>"]` in `session/new.mcpServers`.
+
+   (Replace `addons/xo/cli/macos-universal/xo` with your platform's binary path
+   from step 1, or `"xo"` if installed on `PATH`.)
+
+3. **Install the MCP skill (optional but recommended):**
+
+   ```sh
+   xo skill install --agent claude --interface mcp
+   ```
+
+   Or open **Project > Tools > Install AI Agent Skills...** in Godot and set
+   **Interface** to **MCP (Code-Mode)**. The MCP skill omits CLI-only
+   `references/xo-*.md` files so the agent relies on `xo_search` for schemas on
+   demand. Even without a skill installed, `xo mcp` sends compact
+   `initialize.instructions` at startup so agents know the 3-step loop right
+   away.
+
+### Using `xo mcp` (lifecycle, JS sandbox & policy flags)
+
+- **Starts before Godot is open**: `xo mcp` answers `initialize`, `tools/list`,
+  `xo_search`, and `xo_list_instances()` even when no editor is running. It
+  connects lazily on the first editor RPC and automatically reconnects and
+  retries once on **read-only** calls if the editor restarts (mutations are
+  never silently retried).
+- **Inside `xo_inspect` / `xo_execute` scripts**:
+  - `await tools.xo_<name>(args)` calls any of the ~296 Godot RPC tools (plus
+    `await tools.xo_list_instances()`).
+  - `await tools.xo_batch({ steps: [{ tool: "xo_node_create", arguments: { ... }, label: "..." }] })`
+    runs multiple edits as a single undoable transaction with automatic rollback
+    on failure.
+  - `text(...)` / `console.log(...)` emits text output (automatically redacting
+    any embedded base64 image payloads).
+  - `image(shot)` or `image(item.image_data)` attaches screenshots as native MCP
+    `ImageContent` blocks (up to 8 per call).
+  - `tempPath("shot.png")` creates a safe per-execution temporary file path.
+  - `searchTools(query)`, `describeTool(name)`, `describeNamespace(ns)`, and
+    `ALL_TOOLS` are also available inside JS.
+- **Policy & connection flags on `xo mcp`**:
+  - `--app <name>`: pin a specific editor instance (otherwise auto-detected from
+    cwd / single instance, or overridden per call via `app`).
+  - `--connect host:port --token T`: connect to a remote TCP editor listener.
+  - `--read-only`: hide and refuse `xo_execute` (only `xo_search` and
+    `xo_inspect` are exposed).
+  - `--no-eval`: block `xo_eval`, `xo_game_eval`, and `xo_debug_eval`.
+  - `--allow-quit`: opt in to `xo_editor_quit` (excluded by default).
+  - `--timeout <ms>`: default JS + RPC execution timeout (default `30000`, max
+    `300000`).
+
+### CLI Code-Mode (`xo js` & `xo api`)
+
+For shell-only agents, CI pipelines, or Windows PowerShell/`cmd.exe` workflows
+without an MCP host, the exact same embedded QuickJS-ng runtime and discovery
+catalog are exposed directly on the CLI:
 
 ```sh
+xo api namespaces                            # list all 31 namespaces
 xo api search tilemap paint                  # quote-free summary search
-xo api describe xo_node_property_set         # inspect full schema
-xo api namespace xo.scene                    # workflow instructions & tools
+xo api describe xo_node_property_set         # inspect full input/output schema
+xo api namespace xo.scene                    # workflow rules & tools in a namespace
+
 xo js 'text(await tools.xo_editor_state())'  # inline async JS
 xo js --file step.js                         # portable across bash, PowerShell, cmd.exe
 xo js --read-only - < inspect.js             # stdin with xo_inspect read-only gate
 ```
 
+`xo js` supports the same safety and targeting flags (`--read-only`,
+`--no-eval`, `--allow-quit`, `--app`, `--connect`, `--token`, `--timeout`).
+See [docs/milestone-2-goals.md](docs/milestone-2-goals.md) and
+[xo-mcp.md](xo-mcp.md) for the full specification and architecture.
+
 ### Skills for coding agents
 
 xo ships an agent skill, `godot-xo`. It tells a coding agent (Claude Code,
 Codex, Cursor and others) how to use `xo` to control the editor. Install it
-from the CLI, or in the editor with Project > Tools > Install AI Agent Skills.
+from the CLI, or in the editor with **Project > Tools > Install AI Agent
+Skills...** (choose **Scope**: Project/Global and **Interface**: CLI or MCP
+Code-Mode).
 
 ```sh
 xo skill list                                          # status for each agent and scope

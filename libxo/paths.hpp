@@ -40,6 +40,11 @@ std::optional<std::filesystem::path> find_on_path(const std::string &name);
 /// links, or on Windows a Scoop shim and its target.
 bool same_executable(const std::filesystem::path &a, const std::filesystem::path &b);
 
+/// Resolves symlinks (and on Windows, reparse points via GetFinalPathNameByHandleW,
+/// stripping the \\?\ or \\?\UNC\ prefix when safe). Returns p unchanged if
+/// resolution fails.
+std::filesystem::path resolve_real_path(const std::filesystem::path &p);
+
 /// Platform directory name under addons/xo/cli/ for this host build
 /// ("macos-universal", "linux-x86_64", "linux-arm64", "windows-x86_64",
 /// "windows-arm64"), or "" on an unknown architecture.

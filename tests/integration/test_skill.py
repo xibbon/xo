@@ -188,7 +188,10 @@ def main():
               config.get("godot") == "/some/Godot" and Path(config.get("xo_cli") or "x").resolve() == XO.resolve(),
               config)
 
-        # Unified bundled addon: `xo addon install` stages addons/xo/cli/<host>/xo[.exe].
+        # Unified bundled addon: `xo addon install` stages addons/xo/cli/<host>/xo[.exe],
+        # LICENSE, and addon-logo.png.
+        check("addon install bundles LICENSE", (project / "addons" / "xo" / "LICENSE").is_file())
+        check("addon install bundles addon-logo.png", (project / "addons" / "xo" / "addon-logo.png").is_file())
         cli_root = project / "addons" / "xo" / "cli"
         check("addon install writes cli/.gdignore", (cli_root / ".gdignore").is_file())
         bundled_xo = cli_root / host_cli_relpath()

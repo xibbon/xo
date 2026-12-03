@@ -295,6 +295,23 @@ def main():
         expect_error("fit-shape on a non-shape", ["node", "fit-shape", "/Player"],
                      "Node at /Player is not a CollisionShape2D or CollisionShape3D")
 
+        # Moving/reparenting under a node with internal children (ScrollContainer
+        # has internal scrollbars) must not count internal children in move_child.
+        xo_json("node", "create", "/Scroll", "--type", "ScrollContainer")
+        xo_json("node", "create", "/Scroll/First", "--type", "Control")
+        xo_json("node", "create", "/Scroll/Second", "--type", "Control")
+        xo_json("node", "create", "/Outside", "--type", "Control")
+        xo_json("node", "move", "/Scroll/First", "/Scroll")
+        sc_children = [c["name"] for c in xo_json("node", "children", "/Scroll")
+                       if c["name"] in ("First", "Second", "Outside")]
+        check("node move reorder under ScrollContainer ignores internal children",
+              sc_children == ["Second", "First"], sc_children)
+        xo_json("node", "move", "/Outside", "/Scroll")
+        sc_children2 = [c["name"] for c in xo_json("node", "children", "/Scroll")
+                        if c["name"] in ("First", "Second", "Outside")]
+        check("node move reparent under ScrollContainer ignores internal children",
+              sc_children2 == ["Second", "First", "Outside"], sc_children2)
+
         state = xo_json("editor", "state")
         check("scene is marked unsaved", state.get("current_scene_unsaved") is True, state)
     finish()

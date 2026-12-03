@@ -453,3 +453,36 @@ TEST_CASE("server and client: hello, calls, auth failure, notifications") {
     main_thread.join();
     server.stop();
 }
+
+TEST_CASE("paths: resolve_real_path resolves symlinks and strips extended prefixes") {
+    TempRuntimeDir tmp;
+    const fs::path pkg_dir = tmp.dir / "pkg" / "bin";
+    const fs::path links_dir = tmp.dir / "links";
+    fs::create_directories(pkg_dir);
+    fs::create_directories(links_dir);
+
+    const fs::path target = pkg_dir / "xo_target";
+    {
+        std::ofstream out(target, std::ios::binary);
+        out << "bin";
+    }
+    const fs::path resolved_target = resolve_real_path(target);
+    CHECK(fs::equivalent(resolved_target, target));
+    const std::string resolved_str = path_string(resolved_target);
+    CHECK(resolved_str.rfind("\\\\?\\", 0) != 0);
+
+    // Non-existent path falls back unchanged.
+    const fs::path missing = tmp.dir / "does_not_exist";
+    CHECK(resolve_real_path(missing) == missing);
+
+    // Symlink resolution (e.g., WinGet Links\xo.exe -> Packages\...\xo.exe).
+    const fs::path link = links_dir / "xo_link";
+    std::error_code ec;
+    fs::create_symlink(target, link, ec);
+    if (!ec) {
+        const fs::path resolved_link = resolve_real_path(link);
+        CHECK(fs::equivalent(resolved_link, target));
+        CHECK(resolved_link.parent_path() == resolved_target.parent_path());
+        CHECK(path_string(resolved_link).rfind("\\\\?\\", 0) != 0);
+    }
+}

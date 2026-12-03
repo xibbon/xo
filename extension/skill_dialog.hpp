@@ -12,6 +12,7 @@
 #include <godot_cpp/classes/grid_container.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/option_button.hpp>
+#include <godot_cpp/classes/scroll_container.hpp>
 
 #include "skills.hpp"
 
@@ -39,8 +40,11 @@ private:
 
     skills::Context context() const;
     skills::Scope scope() const;
+    skills::Interface selected_interface() const;
+    void size_and_popup();
     void refresh();
     void on_scope_selected(int index);
+    void on_interface_selected(int index);
     void on_action(int row);
     void on_remove(int row);
     void on_confirmed();
@@ -53,8 +57,10 @@ private:
     void show_error(const std::string &message);
 
     godot::OptionButton *scope_ = nullptr;
+    godot::OptionButton *interface_ = nullptr;
     godot::Label *xo_label_ = nullptr;
     godot::Label *message_ = nullptr;
+    godot::ScrollContainer *scroll_ = nullptr;
     godot::GridContainer *grid_ = nullptr;
     godot::ConfirmationDialog *confirm_ = nullptr;
     godot::FileDialog *xo_picker_ = nullptr;

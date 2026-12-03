@@ -1,7 +1,10 @@
 #include "skill_dialog.hpp"
 
+#include <algorithm>
 #include <filesystem>
 
+#include <godot_cpp/classes/control.hpp>
+#include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/editor_interface.hpp>
 #include <godot_cpp/classes/editor_settings.hpp>
 #include <godot_cpp/classes/h_box_container.hpp>
@@ -50,17 +53,27 @@ fs::path fallback_xo() {
     return find_on_path("xo").value_or(fs::path());
 }
 
-String status_text(const skills::ProbeResult &r) {
+std::string interface_label(skills::Interface iface) {
+    return iface == skills::Interface::Mcp ? "MCP" : "CLI";
+}
+
+String status_text(const skills::ProbeResult &r, skills::Interface desired) {
     std::string text;
     switch (r.status) {
     case skills::Status::NotInstalled:
         text = "Not installed";
         break;
     case skills::Status::Current:
-        text = "Installed";
+        text = "Installed (" + interface_label(r.installed_interface) + ")";
         break;
     case skills::Status::Outdated:
-        text = "Update available (installed " + r.installed_version + ")";
+        if (r.installed_version == XO_VERSION && r.installed_interface != desired) {
+            text = "Installed (" + interface_label(r.installed_interface) + ") — switch to " +
+                   interface_label(desired);
+        } else {
+            text = "Update available (installed " + r.installed_version + ", " +
+                   interface_label(r.installed_interface) + ")";
+        }
         break;
     case skills::Status::Newer:
         text = "Installed by a newer xo (" + r.installed_version + ")";
@@ -85,16 +98,20 @@ String status_text(const skills::ProbeResult &r) {
 XoSkillDialog::XoSkillDialog() {
     set_title("Install AI Agent Skills");
     set_ok_button_text("Close");
+    set_flag(Window::FLAG_RESIZE_DISABLED, false);
+    set_wrap_controls(false);
     const float scale = EditorInterface::get_singleton()->get_editor_scale();
 
     auto *root = memnew(VBoxContainer);
-    root->set_custom_minimum_size(Vector2(640, 0) * scale);
+    root->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    root->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    root->set_custom_minimum_size(Vector2(520, 0) * scale);
     add_child(root);
 
     auto *intro = memnew(Label);
-    intro->set_text("Install the godot-xo skill for a coding agent. The skill tells the agent how to use the "
-                    "xo command to control this editor. Project scope writes the skill into this project. "
-                    "Global scope writes it into your home folder, for all projects.");
+    intro->set_text("Install the godot-xo skill for a coding agent. The skill tells the agent how to use "
+                    "xo (CLI or MCP Code-Mode) to control this editor. Project scope writes the skill into "
+                    "this project. Global scope writes it into your home folder, for all projects.");
     intro->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
     root->add_child(intro);
 
@@ -109,6 +126,21 @@ XoSkillDialog::XoSkillDialog() {
     scope_->connect("item_selected", callable_mp(this, &XoSkillDialog::on_scope_selected));
     scope_row->add_child(scope_);
 
+    auto *spacer = memnew(Control);
+    spacer->set_custom_minimum_size(Vector2(16, 0) * scale);
+    scope_row->add_child(spacer);
+
+    auto *iface_label = memnew(Label);
+    iface_label->set_text("Interface:");
+    scope_row->add_child(iface_label);
+    interface_ = memnew(OptionButton);
+    interface_->add_item("CLI", 0);
+    interface_->add_item("MCP (Code-Mode)", 1);
+    interface_->set_tooltip_text("CLI teaches the agent shell xo commands. MCP (Code-Mode) teaches the "
+                                 "agent the xo mcp 3-tool JS workflow and omits CLI-only reference docs.");
+    interface_->connect("item_selected", callable_mp(this, &XoSkillDialog::on_interface_selected));
+    scope_row->add_child(interface_);
+
     auto *xo_row = memnew(HBoxContainer);
     root->add_child(xo_row);
     xo_label_ = memnew(Label);
@@ -121,20 +153,30 @@ XoSkillDialog::XoSkillDialog() {
     choose->connect("pressed", callable_mp(this, &XoSkillDialog::on_choose_xo));
     xo_row->add_child(choose);
 
+    scroll_ = memnew(ScrollContainer);
+    scroll_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    scroll_->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    scroll_->set_horizontal_scroll_mode(ScrollContainer::SCROLL_MODE_DISABLED);
+    scroll_->set_vertical_scroll_mode(ScrollContainer::SCROLL_MODE_AUTO);
+    scroll_->set_follow_focus(true);
+    scroll_->set_custom_minimum_size(Vector2(0, 160) * scale);
+    root->add_child(scroll_);
+
     grid_ = memnew(GridContainer);
     grid_->set_columns(4);
-    root->add_child(grid_);
+    grid_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    scroll_->add_child(grid_);
     for (const auto &agent : skills::agents()) {
         Row row;
         row.agent = &agent;
         auto *name = memnew(Label);
         name->set_text(to_godot(agent.name));
-        name->set_custom_minimum_size(Vector2(160, 0) * scale);
+        name->set_custom_minimum_size(Vector2(140, 0) * scale);
         grid_->add_child(name);
         row.status = memnew(Label);
         row.status->set_h_size_flags(Control::SIZE_EXPAND_FILL);
         row.status->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-        row.status->set_custom_minimum_size(Vector2(260, 0) * scale);
+        row.status->set_custom_minimum_size(Vector2(200, 0) * scale);
         grid_->add_child(row.status);
         const int index = static_cast<int>(rows_.size());
         row.action = memnew(Button);
@@ -171,6 +213,7 @@ skills::Context XoSkillDialog::context() const {
     ctx.project_root = u8path(normalize_path(to_std(ps->globalize_path("res://"))));
     ctx.home = skills::home_dir();
     ctx.version = XO_VERSION;
+    ctx.desired_interface = selected_interface();
 
     // Bundled mode depends on whether this project has a runnable binary for
     // this host. A chosen xo/cli/path acts only as the fallback executable, so
@@ -191,6 +234,54 @@ skills::Scope XoSkillDialog::scope() const {
     return scope_->get_selected() == 1 ? skills::Scope::Global : skills::Scope::Project;
 }
 
+skills::Interface XoSkillDialog::selected_interface() const {
+    return interface_ && interface_->get_selected() == 1 ? skills::Interface::Mcp : skills::Interface::Cli;
+}
+
+void XoSkillDialog::size_and_popup() {
+    const float scale = EditorInterface::get_singleton()->get_editor_scale();
+    Vector2i target(static_cast<int>(680 * scale), static_cast<int>(560 * scale));
+    Vector2i max_size(0, 0);
+
+    // Clamp the dialog well inside the current screen's usable rect (which
+    // excludes the Windows taskbar / macOS Dock and menu bar) and the parent
+    // editor window so the titlebar and bottom "Close" button stay visible even
+    // when Godot runs fullscreen or at high DPI.
+    if (DisplayServer *ds = DisplayServer::get_singleton()) {
+        const int32_t screen = ds->window_get_current_screen(DisplayServer::MAIN_WINDOW_ID);
+        const Rect2i usable = ds->screen_get_usable_rect(screen);
+        if (usable.size.x > 0 && usable.size.y > 0) {
+            max_size = Vector2i(std::max(320, static_cast<int>(usable.size.x * 0.85f)),
+                                std::max(280, static_cast<int>(usable.size.y * 0.78f)));
+        }
+    }
+    if (Control *base = EditorInterface::get_singleton()->get_base_control()) {
+        if (Window *parent_win = base->get_window()) {
+            const Vector2i psize = parent_win->get_size();
+            if (psize.x > 0 && psize.y > 0) {
+                const Vector2i parent_max(std::max(320, static_cast<int>(psize.x * 0.90f)),
+                                          std::max(280, static_cast<int>(psize.y * 0.82f)));
+                if (max_size.x == 0 || max_size.y == 0) {
+                    max_size = parent_max;
+                } else {
+                    max_size.x = std::min(max_size.x, parent_max.x);
+                    max_size.y = std::min(max_size.y, parent_max.y);
+                }
+            }
+        }
+    }
+
+    if (max_size.x > 0 && max_size.y > 0) {
+        target.x = std::min(target.x, max_size.x);
+        target.y = std::min(target.y, max_size.y);
+        const Vector2i min_sz(std::min(static_cast<int>(520 * scale), max_size.x),
+                              std::min(static_cast<int>(320 * scale), max_size.y));
+        set_min_size(min_sz);
+        set_max_size(max_size);
+    }
+    popup_centered_clamped(target, 0.78f);
+}
+
 void XoSkillDialog::open() {
     const fs::path addon_dir =
         u8path(to_std(ProjectSettings::get_singleton()->globalize_path("res://addons/xo")));
@@ -198,7 +289,7 @@ void XoSkillDialog::open() {
         ensure_executable(*bundled);
     message_->set_text("");
     refresh();
-    popup_centered();
+    size_and_popup();
 }
 
 // The status of one row. A problem becomes ScopeUnavailable with the reason,
@@ -238,10 +329,11 @@ void XoSkillDialog::refresh() {
         xo_label_->set_text(to_godot(std::string("xo command: ") + e.what()));
     }
 
+    const skills::Interface desired = selected_interface();
     for (int i = 0; i < static_cast<int>(rows_.size()); ++i) {
         Row &row = rows_[i];
         const skills::ProbeResult r = probe_row(i);
-        row.status->set_text(status_text(r));
+        row.status->set_text(status_text(r, desired));
         row.status->set_tooltip_text(to_godot(path_string(r.directory)));
         const char *action = "Install";
         switch (r.status) {
@@ -249,6 +341,8 @@ void XoSkillDialog::refresh() {
             action = "Reinstall";
             break;
         case skills::Status::Outdated:
+            action = (r.installed_version == XO_VERSION && r.installed_interface != desired) ? "Switch" : "Update";
+            break;
         case skills::Status::ForOtherXo:
             action = "Update";
             break;
@@ -272,6 +366,11 @@ void XoSkillDialog::on_scope_selected(int) {
     refresh();
 }
 
+void XoSkillDialog::on_interface_selected(int) {
+    message_->set_text("");
+    refresh();
+}
+
 void XoSkillDialog::confirm(int row, bool remove, const std::string &title, const std::string &button,
                             const std::string &text) {
     pending_row_ = row;
@@ -279,7 +378,7 @@ void XoSkillDialog::confirm(int row, bool remove, const std::string &title, cons
     confirm_->set_title(to_godot(title));
     confirm_->set_ok_button_text(to_godot(button));
     confirm_->set_text(to_godot(text));
-    confirm_->popup_centered();
+    confirm_->popup_centered_clamped();
 }
 
 void XoSkillDialog::on_action(int row) {

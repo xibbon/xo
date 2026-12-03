@@ -6,14 +6,20 @@ option(XO_BUILD_TESTS "Build unit tests" ON)
 
 # Tagged releases use the tag as the version. VERSION is the default for
 # builds that do not have a release tag.
-file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" XO_PROJECT_VERSION LIMIT_COUNT 1)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" XO_FULL_VERSION LIMIT_COUNT 1)
 if(DEFINED ENV{XO_RELEASE_TAG} AND NOT "$ENV{XO_RELEASE_TAG}" STREQUAL "")
-    if(NOT "$ENV{XO_RELEASE_TAG}" MATCHES "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
-        message(FATAL_ERROR "XO_RELEASE_TAG must have the form vX.Y.Z")
+    if(NOT "$ENV{XO_RELEASE_TAG}" MATCHES "^v([0-9]+\\.[0-9]+\\.[0-9]+)(-[0-9A-Za-z.-]+)?$")
+        message(FATAL_ERROR "XO_RELEASE_TAG must have the form vX.Y.Z or vX.Y.Z-prerelease")
     endif()
-    set(XO_PROJECT_VERSION "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}")
+    set(XO_CMAKE_VERSION "${CMAKE_MATCH_1}")
+    set(XO_FULL_VERSION "${CMAKE_MATCH_1}${CMAKE_MATCH_2}")
+else()
+    if(NOT "${XO_FULL_VERSION}" MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)(-[0-9A-Za-z.-]+)?$")
+        message(FATAL_ERROR "VERSION must have the form X.Y.Z or X.Y.Z-prerelease")
+    endif()
+    set(XO_CMAKE_VERSION "${CMAKE_MATCH_1}")
 endif()
-project(xoplat VERSION ${XO_PROJECT_VERSION} LANGUAGES C CXX)
+project(xoplat VERSION ${XO_CMAKE_VERSION} LANGUAGES C CXX)
 
 include(CheckCCompilerFlag)
 
@@ -58,7 +64,7 @@ if(MSVC)
     target_compile_options(xoproto PRIVATE /bigobj)
 endif()
 # The version of the CLI and the extension.
-target_compile_definitions(xoproto PUBLIC XO_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(xoproto PUBLIC XO_VERSION="${XO_FULL_VERSION}")
 if(WIN32)
     # advapi32: the DACL of the runtime directory (libxo/registry.cpp).
     target_link_libraries(xoproto PUBLIC ws2_32 advapi32)
@@ -206,10 +212,15 @@ endif()
 # Remove the old copy first: copy_directory keeps a file that the source no
 # longer has, and `xo skill install` then installs it.
 add_custom_target(xo_skills ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${XO_ADDON_DIR}
     COMMAND ${CMAKE_COMMAND} -E rm -rf ${XO_ADDON_DIR}/skills
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/addon/xo/skills ${XO_ADDON_DIR}/skills
-    COMMENT "Copying the agent skill into ${XO_ADDON_DIR}/skills")
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE ${XO_ADDON_DIR}/LICENSE
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_CURRENT_SOURCE_DIR}/addon-logo.png ${XO_ADDON_DIR}/addon-logo.png
+    COMMENT "Copying the agent skill and addon assets into ${XO_ADDON_DIR}")
 # `xo skill` reads the skill from there, so a build of only `xo` must have it.
 if(XO_BUILD_CLI)
     add_dependencies(xo xo_skills)

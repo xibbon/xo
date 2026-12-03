@@ -5,7 +5,18 @@
 #include <sstream>
 #include <system_error>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+// Protocol fields are named near and far.
+#undef near
+#undef far
+#else
 #include <unistd.h>
 #endif
 
@@ -189,6 +200,38 @@ bool same_executable(const fs::path &a, const fs::path &b) {
         return true;
 #endif
     return false;
+}
+
+fs::path resolve_real_path(const fs::path &p) {
+    if (p.empty())
+        return p;
+#ifdef _WIN32
+    HANDLE h = CreateFileW(p.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                           FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (h != INVALID_HANDLE_VALUE) {
+        const DWORD needed = GetFinalPathNameByHandleW(h, nullptr, 0, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        if (needed > 0) {
+            std::wstring buf(needed, L'\0');
+            const DWORD written =
+                GetFinalPathNameByHandleW(h, buf.data(), needed, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+            CloseHandle(h);
+            if (written > 0 && written < needed) {
+                buf.resize(written);
+                if (buf.rfind(L"\\\\?\\UNC\\", 0) == 0) {
+                    buf = L"\\\\" + buf.substr(8);
+                } else if (buf.rfind(L"\\\\?\\", 0) == 0 && buf.size() >= 6 && buf[5] == L':') {
+                    buf.erase(0, 4);
+                }
+                return fs::path(buf);
+            }
+        } else {
+            CloseHandle(h);
+        }
+    }
+#endif
+    std::error_code ec;
+    const fs::path canonical = fs::canonical(p, ec);
+    return ec ? p : canonical;
 }
 
 const char *host_cli_platform() {

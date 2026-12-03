@@ -1777,7 +1777,8 @@ proto::WorkflowNodeResult camera_follow(const proto::CameraFollowRequest &req) {
     std::vector<Change> changes;
     const std::vector<std::string> applied = plan_node_changes(node, props, changes);
     const int32_t old_index = node->get_index(false);
-    const int32_t position = static_cast<int32_t>(target->get_child_count(true));
+    // move_child positions do not count internal children.
+    const int32_t position = static_cast<int32_t>(target->get_child_count(false));
     UndoAction action("Camera Follow", root);
     if (current_parent != target) {
         action->add_do_method(node, "reparent", target, true);

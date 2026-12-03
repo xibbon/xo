@@ -465,6 +465,12 @@ std::string content_hash(const std::string &data) {
 }
 
 bool version_older(const std::string &a, const std::string &b) {
+    auto split_pre = [](const std::string &s) -> std::pair<std::string, std::string> {
+        const size_t dash = s.find('-');
+        if (dash == std::string::npos)
+            return {s, ""};
+        return {s.substr(0, dash), s.substr(dash + 1)};
+    };
     auto parts = [](const std::string &s) {
         std::vector<long> out;
         std::istringstream in(s);
@@ -476,14 +482,20 @@ bool version_older(const std::string &a, const std::string &b) {
         }
         return out;
     };
-    const auto pa = parts(a), pb = parts(b);
+    const auto [core_a, pre_a] = split_pre(a);
+    const auto [core_b, pre_b] = split_pre(b);
+    const auto pa = parts(core_a), pb = parts(core_b);
     for (size_t i = 0; i < std::max(pa.size(), pb.size()); ++i) {
         const long l = i < pa.size() ? pa[i] : 0;
         const long r = i < pb.size() ? pb[i] : 0;
         if (l != r)
             return l < r;
     }
-    return false;
+    // SemVer: a prerelease suffix (e.g. 1.2.0-preview) is older than the final
+    // release (1.2.0); two prereleases compare lexicographically.
+    if (pre_a.empty() != pre_b.empty())
+        return !pre_a.empty();
+    return pre_a < pre_b;
 }
 
 fs::path home_dir() {

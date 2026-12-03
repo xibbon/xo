@@ -299,17 +299,17 @@ fs::path self_executable() {
     std::wstring buffer(32768, L'\0');
     DWORD n = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
     buffer.resize(n);
-    return fs::path(buffer);
+    return resolve_real_path(fs::path(buffer));
 #elif defined(__APPLE__)
     uint32_t size = 0;
     _NSGetExecutablePath(nullptr, &size);
     std::string buffer(size, '\0');
     _NSGetExecutablePath(buffer.data(), &size);
-    std::error_code ec;
-    return fs::canonical(buffer.c_str(), ec);
+    return resolve_real_path(fs::path(buffer.c_str()));
 #else
     std::error_code ec;
-    return fs::read_symlink("/proc/self/exe", ec);
+    fs::path p = fs::read_symlink("/proc/self/exe", ec);
+    return ec ? fs::path() : p;
 #endif
 }
 
@@ -327,6 +327,7 @@ std::vector<fs::path> shipped_addon_candidates() {
     if (exe_dir.parent_path().filename() == "cli")
         candidates.push_back(exe_dir.parent_path().parent_path());
     candidates.push_back(exe_dir / "addon" / "xo");
+    candidates.push_back(exe_dir / "share" / "xo" / "addon" / "xo");
     candidates.push_back(exe_dir.parent_path() / "share" / "xo" / "addon" / "xo");
     candidates.push_back(exe_dir.parent_path() / "addon" / "xo");
     return candidates;
