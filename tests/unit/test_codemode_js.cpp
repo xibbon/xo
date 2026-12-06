@@ -2,6 +2,7 @@
 #include <doctest.h>
 
 #include "js_runtime.hpp"
+#include "mock_transport.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -10,44 +11,7 @@
 
 using namespace xo;
 using namespace xo::codemode;
-
-namespace {
-
-class MockTransport : public RpcTransport {
-public:
-    struct CallRecord {
-        std::string method;
-        json params;
-        bool read_only = false;
-    };
-
-    std::function<json(const std::string &, const json &, bool)> handler;
-    std::vector<CallRecord> calls;
-
-    json call(const std::string &method, const json &params, const std::optional<std::string> & /*app_override*/,
-              bool read_only, int /*timeout_ms*/, const std::atomic<bool> *cancel) override {
-        if (cancel != nullptr && cancel->load())
-            throw AdapterError("cancelled", "request cancelled");
-        calls.push_back({method, params, read_only});
-        if (handler)
-            return handler(method, params, read_only);
-        return json::object();
-    }
-
-    json list_instances() override {
-        return {
-            {"instances",
-             json::array({{{"name", "godot-1"},
-                           {"project_path", "/tmp/demo"},
-                           {"transport", "unix"},
-                           {"pid", 1234},
-                           {"default", true}}})},
-            {"default_instance", "godot-1"},
-        };
-    }
-};
-
-} // namespace
+using xo::test::MockTransport;
 
 TEST_CASE("js runtime: async tool chaining, return value, and discovery globals") {
     MockTransport transport;

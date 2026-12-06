@@ -2,10 +2,13 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <set>
 
 #include "commands.hpp"
+#include "config.hpp"
 #include "context.hpp"
 #include "launch.hpp"
+#include "mcp_config.hpp"
 #include "paths.hpp"
 #include "skills.hpp"
 
@@ -22,6 +25,7 @@ struct Check {
 };
 
 void run_doctor(const std::string &path) {
+    remember_cli_path();
     std::vector<Check> checks;
     int code = exit_code::Success;
     auto add = [&](std::string name, std::string status, std::string detail) {
@@ -70,6 +74,21 @@ void run_doctor(const std::string &path) {
         }
     }
 
+    // Stored shell-environment hints read by the Godot editor when launched from Finder/Dock.
+    {
+        const bool saved_on_path = stored_cli_on_path();
+        const auto saved_overrides = stored_env_overrides();
+        std::string detail = std::string("xo_on_path=") + (saved_on_path ? "true" : "false");
+        if (!saved_overrides.empty()) {
+            detail += ", overrides:";
+            for (const auto &[k, v] : saved_overrides)
+                detail += " " + k + "=" + path_string(v);
+        } else {
+            detail += ", overrides: none";
+        }
+        add("shell_env", "ok", detail);
+    }
+
     // Project addon
     if (project) {
         try {
@@ -89,6 +108,7 @@ void run_doctor(const std::string &path) {
     try {
         const skills::Context ctx = skill_context(project, true);
         int installed = 0;
+        std::set<std::string> reported_mcp_checks;
         for (const auto &agent : skills::agents()) {
             for (auto scope : {skills::Scope::Project, skills::Scope::Global}) {
                 const auto r = skills::probe(ctx, agent, scope);
@@ -102,6 +122,35 @@ void run_doctor(const std::string &path) {
                     add(name, "warning", "the skill is from xo " + r.installed_version + fix);
                 else if (r.status == skills::Status::ForOtherXo)
                     add(name, "warning", "the skill uses another xo (" + r.installed_xo_command + ")" + fix);
+
+                // When a known xo MCP skill is installed, also report MCP server config issues
+                // (deduplicating global-only MCP agents such as Hermes across scopes).
+                if (skills::is_known_mcp_install(r)) {
+                    const skills::Scope eff_scope = agent.global_only_mcp ? skills::Scope::Global : scope;
+                    const std::string mname = std::string("mcp:") + agent.id + ":" + skills::scope_name(eff_scope);
+                    if (!reported_mcp_checks.insert(mname).second)
+                        continue;
+                    const auto m = mcp_config::probe(ctx, agent, eff_scope);
+                    const std::string mfix = std::string("; run `xo skill install --agent ") + agent.id + " --scope " +
+                                             skills::scope_name(eff_scope) + "`";
+                    if (m.status == mcp_config::Status::ParseError || m.status == mcp_config::Status::ProbeError) {
+                        add(mname, "warning", "cannot read " + m.display_path + ": " + m.error);
+                    } else if (m.status == mcp_config::Status::NotRegistered) {
+                        add(mname, "warning", "MCP server not registered in " + m.display_path + mfix);
+                    } else if (m.status == mcp_config::Status::RegisteredForOtherXo) {
+                        add(mname, "warning", "MCP server in " + m.display_path + " uses " + m.command + mfix);
+                    } else if (m.status == mcp_config::Status::RegisteredCustomForOtherXo ||
+                               m.status == mcp_config::Status::ManualRegisteredForOtherXo) {
+                        add(mname, "warning",
+                            "custom MCP server entry in " + m.display_path + " uses " + m.command +
+                                "; update it manually");
+                    } else if (m.status == mcp_config::Status::ManualSetup &&
+                               agent.mcp_mode == skills::McpMode::ManualProbeable) {
+                        add(mname, "warning",
+                            "MCP server not found in " + m.display_path + "; run `xo skill mcp-setup --agent " +
+                                agent.id + " --scope " + skills::scope_name(eff_scope) + "`");
+                    }
+                }
             }
         }
         if (installed == 0)

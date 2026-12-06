@@ -97,7 +97,26 @@ gated behind `xo_execute`.
    If `xo` is already on your `PATH`, you can use `"command": "xo"` instead of
    the bundled path.
 
-2. **Register `xo mcp` with your coding agent:**
+2. **Install the skill and register `xo mcp` (one step):**
+
+   ```sh
+   xo skill install --agent claude               # installs MCP skill + registers godot-xo in .mcp.json
+   xo skill install --agent codex                # installs MCP skill + registers godot-xo in .codex/config.toml
+   xo skill install --agent opencode             # installs MCP skill + registers godot-xo in opencode.json[c]
+   ```
+
+   Or open **Project > Tools > Install AI Agent Skills...** in Godot and click
+   **Install**. For automatic-MCP agents (`claude`, `codex`, `gemini`, `cursor`,
+   `qwen`, `opencode`, `pi`), `xo` surgically adds `"godot-xo"` to the agent's
+   MCP config file while preserving comments, sibling servers, and custom
+   entries. Pass `--no-mcp-config` to install only the skill files, or run
+   `xo skill mcp-setup --agent <id|other>` to print the copyable CLI command and
+   JSON/TOML/YAML snippet for manual or other MCP clients.
+
+   > **Note:** Automatic MCP registration targets agents running on the same OS
+   > as `xo` / Godot (cross-OS WSL setups are not auto-registered).
+
+   Manual configuration examples (or run `xo skill mcp-setup --agent <id>`):
 
    - **Claude Code** (CLI one-liner or project `.mcp.json`):
 
@@ -119,7 +138,7 @@ gated behind `xo_execute`.
      ```
 
    - **Cursor** (`.cursor/mcp.json`): same `mcpServers` JSON block as above.
-   - **Codex CLI** (`codex mcp add` or `~/.codex/config.toml`):
+   - **Codex CLI** (`codex mcp add` or `.codex/config.toml` / `~/.codex/config.toml`):
 
      ```sh
      codex mcp add godot-xo -- addons/xo/cli/macos-universal/xo mcp
@@ -151,14 +170,7 @@ gated behind `xo_execute`.
    (Replace `addons/xo/cli/macos-universal/xo` with your platform's binary path
    from step 1, or `"xo"` if installed on `PATH`.)
 
-3. **Install the MCP skill (optional but recommended):**
-
-   ```sh
-   xo skill install --agent claude --interface mcp
-   ```
-
-   Or open **Project > Tools > Install AI Agent Skills...** in Godot and set
-   **Interface** to **MCP (Code-Mode)**. The MCP skill omits CLI-only
+   The MCP skill ships `references/xo-mcp-codemode.md` and omits CLI-only
    `references/xo-*.md` files so the agent relies on `xo_search` for schemas on
    demand. Even without a skill installed, `xo mcp` sends compact
    `initialize.instructions` at startup so agents know the 3-step loop right
@@ -222,37 +234,57 @@ See [docs/milestone-2-goals.md](docs/milestone-2-goals.md) and
 xo ships an agent skill, `godot-xo`. It tells a coding agent (Claude Code,
 Codex, Cursor and others) how to use `xo` to control the editor. Install it
 from the CLI, or in the editor with **Project > Tools > Install AI Agent
-Skills...** (choose **Scope**: Project/Global and **Interface**: CLI or MCP
-Code-Mode).
+Skills...** (choose **Scope**: Project/Global, **Interface for new installs**:
+MCP or CLI, and use each row's `...` menu or **MCP Setup...** for manual
+clients).
 
 ```sh
-xo skill list                                          # status for each agent and scope
-xo skill install --agent claude                        # CLI skill into .claude/skills/godot-xo
-xo skill install --agent claude --interface mcp        # MCP Code-Mode skill (omits CLI refs)
-xo skill install --agent all --scope global            # into each agent's folder in your home folder
-xo skill remove --agent codex
+xo skill list                                          # skill + MCP config status for each agent and scope
+xo skill install --agent claude                        # MCP skill (default) + registers godot-xo in .mcp.json
+xo skill install --agent claude --interface cli        # CLI-only skill (does not edit MCP config)
+xo skill install --agent claude --no-mcp-config        # MCP skill without modifying .mcp.json
+xo skill install --agent all --scope global            # installs globally and registers each automatic agent's global MCP config
+xo skill mcp-setup --agent copilot                     # prints config path, CLI command, and snippet
+xo skill mcp-remove --agent claude                     # removes managed godot-xo MCP entry without removing the skill
+xo skill remove --agent codex                          # removes skill and managed MCP entry (--no-mcp-config keeps MCP config)
 ```
 
-Agents: `claude`, `codex`, `gemini`, `copilot`, `pi`, `cursor` (project only),
-`qwen`, `cline`, `opencode`, `hermes`. `--agent all` leaves out only an agent
-that has no folder for the scope.
+> **Default change note:** Fresh `xo skill install` calls without `--interface`
+> now default to **`mcp`** and automatically register `"godot-xo"` in
+> automatic-MCP agents' config files (project config by default, or each
+> agent's global config when `--scope global` is passed). Updating an
+> already-installed skill without `--interface` preserves its installed `cli`
+> or `mcp` interface. Pass `--interface cli` for shell-only installs or
+> `--no-mcp-config` to leave MCP config files untouched.
+
+Agents: `claude`, `codex`, `gemini`, `copilot` (manual probeable MCP), `pi`,
+`cursor` (project only), `qwen`, `cline` (manual MCP), `opencode`, `hermes`
+(manual probeable global MCP). `--agent all` leaves out only an agent that has
+no folder for the scope. Global installs respect standard agent/XDG config
+override variables (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`,
+`OPENCODE_CONFIG`, `OPENCODE_CONFIG_DIR`, `HERMES_HOME`, `COPILOT_HOME`,
+`PI_CODING_AGENT_DIR`). Automatic MCP registration targets agents running on
+the same OS as `xo` / Godot.
 
 - **The `xo` path.** Releases ship one archive, `addon-xo-<version>.zip`, with
   the `xo` executable for each system in `addons/xo/cli/<os>-<arch>/`. When a
   project has a bundled `xo` for your system, a project skill runs that file
-  first and falls back to `xo` on `PATH`. It writes no local path into the
-  project, so all users of the project get the same skill files. A global skill
-  also tries `addons/xo/cli/` first, then falls back to `xo` on `PATH` or the
-  installed `xo` path. `xo doctor` tells you when a skill is out of date or
-  names another `xo`.
+  first and falls back to `xo` on `PATH`. For MCP configs, `xo` writes bare
+  `"xo"` when `xo` is on `PATH`, the host's bundled `addons/xo/cli/<os>-<arch>/xo[.exe]`
+  path in project scope when bundled, or the executable path otherwise. Custom
+  entries (extra flags, non-empty `env`, foreign-platform bundled paths, or
+  wrapper binaries) are never modified or deleted. `xo doctor` tells you when a
+  skill or MCP config is out of date, missing, unreadable, or names another
+  `xo`.
 - **Your changes are safe.** Install writes `.xo-install.json` into the skill
   folder, with a hash of each file. `xo skill list` shows `modified` when the
   folder has a file that xo did not install or a file that you changed.
   `install` and `remove` then stop, unless you give `--force`. `install` also
-  stops for the skill of a newer `xo` (`newer`). An `outdated` skill has no
-  changes, and `install` updates it.
-- The skill for the Xogot app (`xogot-game-design`) is a different skill, and
-  xo does not change it.
+  stops for the skill of a newer `xo` (`newer`) or when an automatic MCP config
+  file has a syntax error (`parse_error`). An `outdated` skill has no changes,
+  and `install` updates it.
+- The skill for the Xogot app (`xogot-game-design`, MCP server key `"xogot"`)
+  is separate, and xo does not change it.
 
 Global options: `--output json|table|markdown`, `--pretty`, `-v`,
 `--app <instance>`, `--connect host:port --token T`, `--timeout <ms>`.

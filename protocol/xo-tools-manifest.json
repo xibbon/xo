@@ -3559,7 +3559,8 @@
       "description": "Reload a scene from disk, discarding the in-memory copy.",
       "argument_help": {
         "force": "Discard unsaved changes.",
-        "path": "Omit to reload the current scene. force true discards unsaved changes."
+        "path": "Omit to reload the current scene. force true discards unsaved changes.",
+        "script": "Reload open saved scenes that use this script (mutually exclusive with path)."
       },
       "defaults": {
         "force": false

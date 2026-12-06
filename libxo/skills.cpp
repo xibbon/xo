@@ -150,6 +150,8 @@ void write_file(const fs::path &p, const std::string &data) {
 }
 
 bool path_inside(const fs::path &child, const fs::path &parent) {
+    if (parent.empty() || !parent.is_absolute())
+        return false;
     auto c = child.begin();
     for (auto p = parent.begin(); p != parent.end(); ++p, ++c) {
         if (p->empty())
@@ -186,21 +188,46 @@ fs::path skill_dir(const Context &ctx, const Agent &agent, Scope scope, std::str
             reason = std::string(agent.name) + " has no user-wide skills folder; use the project scope";
             return {};
         }
-        if (ctx.home.empty()) {
-            reason = "cannot find the home folder";
-            return {};
+        const std::string id(agent.id);
+        if (id == "opencode" && ctx.opencode_config_dir) {
+            base = *ctx.opencode_config_dir / "skills";
+        } else if (id == "opencode" && ctx.xdg_config_home) {
+            base = *ctx.xdg_config_home / "opencode" / "skills";
+        } else if (id == "claude" && ctx.claude_config_dir) {
+            base = *ctx.claude_config_dir / "skills";
+        } else if (id == "pi" && ctx.pi_agent_dir) {
+            base = *ctx.pi_agent_dir / "skills";
+        } else if (id == "hermes" && ctx.hermes_home) {
+            base = *ctx.hermes_home / "skills";
+        } else if (id == "copilot" && ctx.copilot_home) {
+            base = *ctx.copilot_home / "skills";
+        } else {
+            if (ctx.home.empty()) {
+                reason = "cannot find the home folder";
+                return {};
+            }
+            const fs::path norm_home = resolved(ctx.home);
+            if (norm_home == norm_home.root_path()) {
+                reason = "refusing to install global skills when HOME is filesystem root '" + path_string(norm_home) +
+                         "'; set HOME to a user directory or use an agent override env var";
+                return {};
+            }
+            base = ctx.home / u8path(agent.global_dir);
         }
-        base = ctx.home / u8path(agent.global_dir);
     }
     fs::path dir = base / kSkillId;
-    // A symlinked skills folder must not send the files outside the home
-    // folder or the project.
+    // A symlinked skills folder must not send the files outside the allowed roots
+    // (home, project, and any explicit agent/XDG override roots).
     const fs::path r = resolved(dir);
-    bool allowed = !ctx.home.empty() && path_inside(r, resolved(ctx.home));
-    if (!allowed && ctx.project_root)
-        allowed = path_inside(r, resolved(*ctx.project_root));
+    bool allowed = false;
+    for (const auto &root : allowed_write_roots(ctx)) {
+        if (path_inside(r, root)) {
+            allowed = true;
+            break;
+        }
+    }
     if (!allowed) {
-        reason = "refusing to write outside the home folder and the project: " + path_string(r);
+        reason = "refusing to write outside the allowed config roots: " + path_string(r);
         return {};
     }
     return dir;
@@ -310,20 +337,89 @@ bool same_xo(const Context &ctx, Scope scope, const Manifest &installed) {
 } // namespace
 
 const std::vector<Agent> &agents() {
-    // From Xogot's AgentCatalog.swift.
+    // Canonical agent catalog aligned with Xogot's AgentCatalog.swift and
+    // verified against each agent CLI on macOS/Linux/Windows.
     static const std::vector<Agent> list = {
-        {"claude", "Claude Code", ".claude/skills", ".claude/skills"},
-        {"codex", "OpenAI Codex CLI", ".agents/skills", ".agents/skills"},
-        {"gemini", "Gemini CLI", ".gemini/skills", ".gemini/skills"},
-        {"copilot", "GitHub Copilot", ".github/skills", ".copilot/skills"},
-        {"pi", "Pi", ".pi/skills", ".pi/agent/skills"},
-        {"cursor", "Cursor", ".cursor/skills", nullptr},
-        {"qwen", "Qwen Code", ".qwen/skills", ".qwen/skills"},
-        {"cline", "Cline", ".cline/skills", ".cline/skills"},
-        {"opencode", "OpenCode", ".opencode/skills", ".config/opencode/skills"},
-        {"hermes", "Hermes Agent", ".hermes/skills", ".hermes/skills"},
+        {"claude", "Claude Code", ".claude/skills", ".claude/skills", McpMode::Automatic, McpSchema::StandardJson,
+         McpSchema::StandardJson, ".mcp.json", ".claude.json", false},
+        {"codex", "OpenAI Codex CLI", ".agents/skills", ".agents/skills", McpMode::Automatic, McpSchema::CodexToml,
+         McpSchema::CodexToml, ".codex/config.toml", ".codex/config.toml", false},
+        {"gemini", "Gemini CLI", ".gemini/skills", ".gemini/skills", McpMode::Automatic, McpSchema::StandardJson,
+         McpSchema::StandardJson, ".gemini/settings.json", ".gemini/settings.json", false},
+        {"copilot", "GitHub Copilot", ".github/skills", ".copilot/skills", McpMode::ManualProbeable,
+         McpSchema::VsCodeServersJson, McpSchema::CopilotCliJson, ".vscode/mcp.json", ".copilot/mcp-config.json",
+         false},
+        {"pi", "Pi", ".pi/skills", ".pi/agent/skills", McpMode::Automatic, McpSchema::StandardJson,
+         McpSchema::StandardJson, ".pi/mcp.json", ".pi/agent/mcp.json", false},
+        {"cursor", "Cursor", ".cursor/skills", nullptr, McpMode::Automatic, McpSchema::StandardJson,
+         McpSchema::StandardJson, ".cursor/mcp.json", nullptr, false},
+        {"qwen", "Qwen Code", ".qwen/skills", ".qwen/skills", McpMode::Automatic, McpSchema::StandardJson,
+         McpSchema::StandardJson, ".qwen/settings.json", ".qwen/settings.json", false},
+        {"cline", "Cline", ".cline/skills", ".cline/skills", McpMode::ManualUnprobeable, McpSchema::StandardJson,
+         McpSchema::StandardJson, nullptr, "VS Code globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json",
+         true},
+        {"opencode", "OpenCode", ".opencode/skills", ".config/opencode/skills", McpMode::Automatic,
+         McpSchema::OpenCodeJson, McpSchema::OpenCodeJson, "opencode.json", ".config/opencode/opencode.json", false},
+        {"hermes", "Hermes Agent", ".hermes/skills", ".hermes/skills", McpMode::ManualProbeable,
+         McpSchema::HermesYaml, McpSchema::HermesYaml, nullptr, ".hermes/config.yaml", true},
     };
     return list;
+}
+
+void populate_env_overrides(Context &ctx) {
+    // Per XDG Base Directory Specification, relative override paths are ignored
+    // so they can never widen allowed write roots to cwd or empty paths.
+    auto read_abs_path = [](const char *var) -> std::optional<fs::path> {
+        if (auto v = get_env(var)) {
+            fs::path p = u8path(*v);
+            if (p.is_absolute())
+                return p;
+        }
+        return std::nullopt;
+    };
+    if (!ctx.xdg_config_home)
+        ctx.xdg_config_home = read_abs_path("XDG_CONFIG_HOME");
+    if (!ctx.claude_config_dir)
+        ctx.claude_config_dir = read_abs_path("CLAUDE_CONFIG_DIR");
+    if (!ctx.codex_home)
+        ctx.codex_home = read_abs_path("CODEX_HOME");
+    if (!ctx.opencode_config)
+        ctx.opencode_config = read_abs_path("OPENCODE_CONFIG");
+    if (!ctx.opencode_config_dir)
+        ctx.opencode_config_dir = read_abs_path("OPENCODE_CONFIG_DIR");
+    if (!ctx.hermes_home)
+        ctx.hermes_home = read_abs_path("HERMES_HOME");
+    if (!ctx.copilot_home)
+        ctx.copilot_home = read_abs_path("COPILOT_HOME");
+    if (!ctx.pi_agent_dir)
+        ctx.pi_agent_dir = read_abs_path("PI_CODING_AGENT_DIR");
+}
+
+std::vector<fs::path> allowed_write_roots(const Context &ctx) {
+    std::vector<fs::path> roots;
+    auto push = [&](const std::optional<fs::path> &p) {
+        if (!p || p->empty() || !p->is_absolute())
+            return;
+        const fs::path r = resolved(*p);
+        if (!r.empty() && r.is_absolute() && r != r.root_path())
+            roots.push_back(r);
+    };
+    if (!ctx.home.empty() && ctx.home.is_absolute()) {
+        const fs::path r = resolved(ctx.home);
+        if (!r.empty() && r.is_absolute() && r != r.root_path())
+            roots.push_back(r);
+    }
+    push(ctx.project_root);
+    push(ctx.xdg_config_home);
+    push(ctx.claude_config_dir);
+    push(ctx.codex_home);
+    push(ctx.opencode_config_dir);
+    // Note: ctx.opencode_config names a single file, not a directory root;
+    // mcp_config allows exact matches to it rather than whitelisting its parent.
+    push(ctx.hermes_home);
+    push(ctx.copilot_home);
+    push(ctx.pi_agent_dir);
+    return roots;
 }
 
 const Agent *find_agent(const std::string &id) {
@@ -437,11 +533,25 @@ std::string render_markdown(const std::string &text, const std::string &xo_comma
     return out;
 }
 
+namespace {
+
+constexpr const char *kMcpReferencePath = "references/xo-mcp-codemode.md";
+
+bool should_include_skill_file(const std::string &rel, Interface iface) {
+    if (rel == kMcpReferencePath)
+        return iface == Interface::Mcp;
+    if (rel.rfind("references/xo-", 0) == 0)
+        return iface != Interface::Mcp;
+    return true;
+}
+
+} // namespace
+
 FileMap render_skill(const FileMap &source, const std::string &xo_command, const std::string &version, bool bundled,
                      Interface iface) {
     FileMap out;
     for (const auto &[rel, data] : source) {
-        if (iface == Interface::Mcp && rel.rfind("references/xo-", 0) == 0)
+        if (!should_include_skill_file(rel, iface))
             continue;
         out[rel] = is_markdown(rel) ? render_markdown(data, xo_command, version, bundled, iface) : data;
     }
@@ -545,17 +655,31 @@ ProbeResult probe(const Context &ctx, const Agent &agent, Scope scope) {
     if (!manifest) {
         // No record of an install: these can be files of the user. Only an
         // exact copy of the shipped skill is safe to replace.
-        const Interface target_iface = ctx.desired_interface.value_or(Interface::Cli);
-        const bool exact = has_source(ctx) &&
-                           installed == render_skill(load_source(ctx), xo_command(ctx, scope), ctx.version,
-                                                     use_bundled(ctx, scope), target_iface);
-        if (exact) {
-            r.installed_version = ctx.version;
-            r.installed_interface = target_iface;
+        auto matches = [&](Interface iface) {
+            return has_source(ctx) &&
+                   installed == render_skill(load_source(ctx), xo_command(ctx, scope), ctx.version,
+                                             use_bundled(ctx, scope), iface);
+        };
+        std::optional<Interface> matched;
+        if (ctx.desired_interface.has_value()) {
+            if (matches(*ctx.desired_interface))
+                matched = *ctx.desired_interface;
+        } else if (matches(Interface::Mcp)) {
+            matched = Interface::Mcp;
+        } else if (matches(Interface::Cli)) {
+            matched = Interface::Cli;
         }
-        r.status = exact ? Status::Current : Status::Modified;
+        if (matched) {
+            r.installed_version = ctx.version;
+            r.installed_interface = *matched;
+            r.status = Status::Current;
+        } else {
+            r.installed_interface = Interface::Mcp;
+            r.status = Status::Modified;
+        }
         return r;
     }
+    r.has_manifest = true;
     r.installed_version = manifest->version;
     r.installed_interface = manifest->iface;
     if (manifest->bundled) {
@@ -595,6 +719,14 @@ ProbeResult probe(const Context &ctx, const Agent &agent, Scope scope) {
     return r;
 }
 
+Interface effective_install_interface(const Context &ctx, const ProbeResult &existing) {
+    if (ctx.desired_interface.has_value())
+        return *ctx.desired_interface;
+    if (existing.status != Status::NotInstalled && (existing.has_manifest || existing.status == Status::Current))
+        return existing.installed_interface;
+    return Interface::Mcp;
+}
+
 ProbeResult install(const Context &ctx, const Agent &agent, Scope scope) {
     std::string reason;
     const fs::path dir = skill_dir(ctx, agent, scope, reason);
@@ -602,12 +734,8 @@ ProbeResult install(const Context &ctx, const Agent &agent, Scope scope) {
         throw SkillError(reason);
     const fs::path xo = xo_path_for(ctx, scope);
     const bool bundled = use_bundled(ctx, scope);
-    Interface target_iface = Interface::Cli;
-    if (ctx.desired_interface.has_value()) {
-        target_iface = *ctx.desired_interface;
-    } else if (auto existing = read_manifest(dir)) {
-        target_iface = existing->iface;
-    }
+    const ProbeResult existing = probe(ctx, agent, scope);
+    const Interface target_iface = effective_install_interface(ctx, existing);
     const FileMap files = render_skill(load_source(ctx), command_of(xo), ctx.version, bundled, target_iface);
     const Manifest manifest{ctx.version, path_string(xo), bundled, target_iface, hashes_of(files)};
 

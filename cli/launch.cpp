@@ -399,6 +399,7 @@ skills::Context skill_context(const std::optional<std::string> &project, bool ne
     skills::set_xo(ctx, cli_path());
     ctx.version = XO_VERSION;
     ctx.home = skills::home_dir();
+    skills::populate_env_overrides(ctx);
     if (project) {
         ctx.project_root = u8path(*project);
         ctx.bundled_cli = has_bundled_cli(*ctx.project_root);
@@ -425,7 +426,9 @@ AddonStatus addon_status(const std::string &project_path) {
 void remember_cli_path() {
     try {
         const fs::path path = cli_path();
-        if (!is_bundled_cli_path(path))
+        if (is_bundled_cli_path(path))
+            xo::remember_shell_env();
+        else
             xo::remember_cli_path(path);
     } catch (const std::exception &) {
     }

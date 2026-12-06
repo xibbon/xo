@@ -28,6 +28,7 @@ void initialize_xo(ModuleInitializationLevel level) {
         GDREGISTER_INTERNAL_CLASS(xo::XoDebuggerPlugin);
         GDREGISTER_INTERNAL_CLASS(xo::XoExportProbe);
         GDREGISTER_INTERNAL_CLASS(xo::XoReloadPlatform);
+        GDREGISTER_INTERNAL_CLASS(xo::XoMcpSetupDialog);
         GDREGISTER_INTERNAL_CLASS(xo::XoSkillDialog);
         GDREGISTER_INTERNAL_CLASS(xo::XoEditorPlugin);
         EditorPlugins::add_by_type<xo::XoEditorPlugin>();

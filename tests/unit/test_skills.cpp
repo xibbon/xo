@@ -535,26 +535,32 @@ TEST_CASE("interface cli vs mcp renders conditional sections and prunes cli-only
         {"SKILL.md", md},
         {"references/core-principles.md", "Core."},
         {"references/xo-nodes-and-scripts.md", "CLI ref."},
+        {"references/xo-mcp-codemode.md", "MCP ref using {{xo}}."},
     };
     FileMap cli_tree = render_skill(src, "xo", "1.0", false, Interface::Cli);
     CHECK(cli_tree.count("references/core-principles.md") == 1);
     CHECK(cli_tree.count("references/xo-nodes-and-scripts.md") == 1);
+    CHECK(cli_tree.count("references/xo-mcp-codemode.md") == 0);
 
     FileMap mcp_tree = render_skill(src, "xo", "1.0", false, Interface::Mcp);
     CHECK(mcp_tree.count("references/core-principles.md") == 1);
     CHECK(mcp_tree.count("references/xo-nodes-and-scripts.md") == 0);
+    CHECK(mcp_tree.count("references/xo-mcp-codemode.md") == 1);
+    CHECK(mcp_tree.at("references/xo-mcp-codemode.md") == "MCP ref using xo.");
 
     // Install CLI then switch cleanly to MCP without needing --force.
     Fixture f;
     write(f.ctx.source_dir / "SKILL.md", md);
     write(f.ctx.source_dir / "references" / "core-principles.md", "Core.");
     write(f.ctx.source_dir / "references" / "xo-editor-and-scenes.md", "CLI ref.");
+    write(f.ctx.source_dir / "references" / "xo-mcp-codemode.md", "MCP ref.");
 
     f.ctx.desired_interface = Interface::Cli;
     auto r1 = install(f.ctx, f.claude(), Scope::Project);
     CHECK(r1.status == Status::Current);
     CHECK(r1.installed_interface == Interface::Cli);
     CHECK(fs::is_regular_file(f.dir / "references" / "xo-editor-and-scenes.md"));
+    CHECK(!fs::exists(f.dir / "references" / "xo-mcp-codemode.md"));
 
     f.ctx.desired_interface = Interface::Mcp;
     auto p = probe(f.ctx, f.claude(), Scope::Project);
@@ -565,6 +571,7 @@ TEST_CASE("interface cli vs mcp renders conditional sections and prunes cli-only
     CHECK(r2.status == Status::Current);
     CHECK(r2.installed_interface == Interface::Mcp);
     CHECK(fs::is_regular_file(f.dir / "references" / "core-principles.md"));
+    CHECK(fs::is_regular_file(f.dir / "references" / "xo-mcp-codemode.md"));
     CHECK(!fs::exists(f.dir / "references" / "xo-editor-and-scenes.md"));
 
     // Probing without an explicit desired_interface (skill list, doctor, editor dialog)
@@ -580,4 +587,85 @@ TEST_CASE("interface cli vs mcp renders conditional sections and prunes cli-only
     CHECK(r3.status == Status::Current);
     CHECK(r3.installed_interface == Interface::Mcp);
     CHECK(!fs::exists(f.dir / "references" / "xo-editor-and-scenes.md"));
+}
+
+TEST_CASE("skill_dir honors agent env overrides and allowed_write_roots includes them") {
+    Fixture f;
+    TempDir xdg, claude_cfg, codex_h, hermes_h, pi_dir;
+    f.ctx.xdg_config_home = xdg.path;
+    f.ctx.claude_config_dir = claude_cfg.path;
+    f.ctx.codex_home = codex_h.path;
+    f.ctx.hermes_home = hermes_h.path;
+    f.ctx.pi_agent_dir = pi_dir.path;
+
+    const auto &opencode = *find_agent("opencode");
+    const auto &claude = *find_agent("claude");
+    const auto &codex = *find_agent("codex");
+    const auto &hermes = *find_agent("hermes");
+    const auto &pi = *find_agent("pi");
+
+    CHECK(probe(f.ctx, opencode, Scope::Global).directory == xdg.path / "opencode" / "skills" / "godot-xo");
+    CHECK(probe(f.ctx, claude, Scope::Global).directory == claude_cfg.path / "skills" / "godot-xo");
+    // Codex global skills follow the Agent Skills standard (~/.agents/skills); CODEX_HOME overrides config.toml.
+    CHECK(probe(f.ctx, codex, Scope::Global).directory == f.ctx.home / ".agents" / "skills" / "godot-xo");
+    CHECK(probe(f.ctx, hermes, Scope::Global).directory == hermes_h.path / "skills" / "godot-xo");
+    CHECK(probe(f.ctx, pi, Scope::Global).directory == pi_dir.path / "skills" / "godot-xo");
+
+    // Installing OpenCode global skill into XDG_CONFIG_HOME outside $HOME succeeds (not refused by allowed-roots guard!).
+    auto res = install(f.ctx, opencode, Scope::Global);
+    CHECK(res.status == Status::Current);
+    CHECK(fs::is_regular_file(xdg.path / "opencode" / "skills" / "godot-xo" / "SKILL.md"));
+
+    // All 10 agents have MCP metadata populated.
+    CHECK(agents().size() == 10);
+    for (const auto &a : agents()) {
+        CHECK(a.mcp_mode != McpMode::Unsupported);
+    }
+
+    // Relative override paths in Context are excluded from allowed_write_roots.
+    Context rel = f.ctx;
+    rel.opencode_config = fs::path("opencode.json");
+    rel.xdg_config_home = fs::path("relative/xdg");
+    for (const auto &root : allowed_write_roots(rel)) {
+        CHECK(!root.empty());
+        CHECK(root.is_absolute());
+        CHECK(root != root.root_path());
+    }
+
+    // Un-manifested modified folder resolves to Interface::Mcp in both preflight and install(),
+    // reports "unknown" as its display interface, and is NOT classified as a known MCP install
+    // (so remove/switch never deletes user MCP entries).
+    Fixture f2;
+    CHECK(std::string(installed_interface_label(probe(f2.ctx, f2.claude(), Scope::Project))) == "");
+    write(f2.dir / "SKILL.md", "user custom skill without manifest");
+    const auto probed_unman = probe(f2.ctx, f2.claude(), Scope::Project);
+    CHECK(probed_unman.status == Status::Modified);
+    CHECK(!probed_unman.has_manifest);
+    CHECK(!has_known_interface(probed_unman));
+    CHECK(std::string(installed_interface_label(probed_unman)) == "unknown");
+    CHECK(!is_known_mcp_install(probed_unman));
+    CHECK(effective_install_interface(f2.ctx, probed_unman) == Interface::Mcp);
+    const auto installed_unman = install(f2.ctx, f2.claude(), Scope::Project);
+    CHECK(installed_unman.installed_interface == Interface::Mcp);
+    CHECK(installed_unman.has_manifest);
+    CHECK(std::string(installed_interface_label(installed_unman)) == "mcp");
+    CHECK(is_known_mcp_install(installed_unman));
+
+    // A CLI install is not a known MCP install.
+    Context cli_ctx = f2.ctx;
+    cli_ctx.desired_interface = Interface::Cli;
+    const auto installed_cli = install(cli_ctx, f2.claude(), Scope::Project);
+    CHECK(std::string(installed_interface_label(installed_cli)) == "cli");
+    CHECK(!is_known_mcp_install(installed_cli));
+
+    // HOME set to filesystem root is refused with a clear error message.
+    Context root_home = f.ctx;
+    root_home.claude_config_dir.reset();
+    root_home.home = f.tmp.path.root_path();
+    try {
+        install(root_home, f.claude(), Scope::Global);
+        FAIL("expected SkillError when HOME is filesystem root");
+    } catch (const SkillError &e) {
+        CHECK(std::string(e.what()).find("filesystem root") != std::string::npos);
+    }
 }

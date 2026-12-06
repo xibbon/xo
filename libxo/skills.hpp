@@ -26,6 +26,22 @@ inline constexpr const char *kManifestFile = ".xo-install.json";
 enum class Scope { Project, Global };
 enum class Interface { Cli, Mcp };
 
+enum class McpMode {
+    Automatic,
+    ManualProbeable,
+    ManualUnprobeable,
+    Unsupported,
+};
+
+enum class McpSchema {
+    StandardJson,      // mcpServers.godot-xo
+    OpenCodeJson,      // mcp.servers.godot-xo (v2) or legacy mcp.godot-xo
+    CodexToml,         // [mcp_servers.godot-xo]
+    VsCodeServersJson, // servers.godot-xo (type: stdio)
+    CopilotCliJson,    // mcpServers.godot-xo (type: local, tools: ["*"])
+    HermesYaml,        // mcp_servers.godot-xo (YAML, read-only)
+};
+
 struct Agent {
     const char *id;
     const char *name;
@@ -34,6 +50,17 @@ struct Agent {
     /// The skills folder, relative to the home folder. Null when the agent
     /// has no user-wide skills folder.
     const char *global_dir;
+    /// MCP server config integration mode.
+    McpMode mcp_mode = McpMode::Unsupported;
+    McpSchema project_mcp_schema = McpSchema::StandardJson;
+    McpSchema global_mcp_schema = McpSchema::StandardJson;
+    /// Relative to project root, or null when MCP config is global/host-only.
+    const char *project_mcp_path = nullptr;
+    /// Relative to home (or display path hint for host-global unprobeable clients),
+    /// or null when project-only (Cursor).
+    const char *global_mcp_path = nullptr;
+    /// True when the agent only has one global/host MCP config file (Cline, Hermes).
+    bool global_only_mcp = false;
 };
 
 /// Every agent we can install for, in display order.
@@ -78,7 +105,8 @@ std::string render_markdown(const std::string &text, const std::string &xo_comma
                             bool bundled = false, Interface iface = Interface::Cli);
 
 /// Renders the skill tree. Only .md files change; other files are copied.
-/// When iface == Interface::Mcp, CLI-only references/xo-*.md files are omitted.
+/// `references/xo-mcp-codemode.md` is included only for `Interface::Mcp`;
+/// other `references/xo-*.md` files are included only for `Interface::Cli`.
 FileMap render_skill(const FileMap &source, const std::string &xo_command, const std::string &version,
                      bool bundled = false, Interface iface = Interface::Cli);
 
@@ -111,12 +139,31 @@ struct Context {
     /// (`std::nullopt`), `probe()` validates against the installed skill's own
     /// interface (so `skill list`, `doctor`, and the editor dialog do not mark
     /// an MCP skill as outdated), and `install()` preserves an existing skill's
-    /// interface (defaulting to Cli on fresh install).
+    /// interface (defaulting to Mcp on fresh install).
     /// Note: not named `interface` because Windows <objbase.h> defines that macro.
     std::optional<Interface> desired_interface;
     std::filesystem::path home;
     std::optional<std::filesystem::path> project_root;
+    /// Optional agent/XDG config directory overrides (populated from the
+    /// environment via populate_env_overrides(), or set explicitly in tests).
+    std::optional<std::filesystem::path> xdg_config_home;
+    std::optional<std::filesystem::path> claude_config_dir;
+    std::optional<std::filesystem::path> codex_home;
+    std::optional<std::filesystem::path> opencode_config;
+    std::optional<std::filesystem::path> opencode_config_dir;
+    std::optional<std::filesystem::path> hermes_home;
+    std::optional<std::filesystem::path> copilot_home;
+    std::optional<std::filesystem::path> pi_agent_dir;
 };
+
+/// Populates the optional env-override fields on ctx from process environment
+/// variables (XDG_CONFIG_HOME, CLAUDE_CONFIG_DIR, CODEX_HOME, OPENCODE_CONFIG,
+/// OPENCODE_CONFIG_DIR, HERMES_HOME, COPILOT_HOME, PI_CODING_AGENT_DIR).
+void populate_env_overrides(Context &ctx);
+
+/// Returns all normalized root directories that skill and MCP config writes are
+/// permitted to target (home, project_root, and any active override roots).
+std::vector<std::filesystem::path> allowed_write_roots(const Context &ctx);
 
 /// Sets xo_path, and finds if "xo" on PATH is that executable.
 void set_xo(Context &ctx, const std::filesystem::path &xo);
@@ -164,9 +211,42 @@ struct ProbeResult {
     std::string installed_xo_command;
     /// The interface variant recorded in the manifest ("cli" or "mcp").
     Interface installed_interface = Interface::Cli;
+    /// True when the skill folder contains a valid .xo-install.json manifest.
+    bool has_manifest = false;
     /// True when the Xogot skill is in the same skills folder.
     bool xogot_skill_present = false;
 };
+
+/// Resolves the interface that `install()` will write for `existing` (matching
+/// preflight and install identically: explicit desired_interface, else existing
+/// manifest / exact-match interface, else Interface::Mcp on fresh/un-manifested).
+Interface effective_install_interface(const Context &ctx, const ProbeResult &existing);
+
+/// True when `existing` has a known installed interface (either recorded in
+/// `.xo-install.json` or matching a shipped skill verbatim).
+inline bool has_known_interface(const ProbeResult &existing) {
+    return existing.status != Status::NotInstalled && existing.status != Status::ScopeUnavailable &&
+           (existing.has_manifest || existing.status == Status::Current);
+}
+
+/// Display string for `existing.installed_interface`: "mcp" or "cli" when
+/// known, "" when not installed/unavailable, or "unknown" for an un-manifested
+/// user folder that does not match a shipped skill.
+inline const char *installed_interface_label(const ProbeResult &existing) {
+    if (existing.status == Status::NotInstalled || existing.status == Status::ScopeUnavailable)
+        return "";
+    if (!has_known_interface(existing))
+        return "unknown";
+    return interface_name(existing.installed_interface);
+}
+
+/// True when `existing` is a known xo-installed MCP skill (either recorded in
+/// `.xo-install.json` or matching a shipped MCP skill verbatim). Used to guard
+/// automatic MCP config cleanup and diagnostics so user-created un-manifested
+/// folders never trigger unregistering a user's MCP server entry.
+inline bool is_known_mcp_install(const ProbeResult &existing) {
+    return has_known_interface(existing) && existing.installed_interface == Interface::Mcp;
+}
 
 /// Reads the skill folder. When ctx.source_dir has no skill, the comparison
 /// with the shipped files is skipped (remove does not need them).

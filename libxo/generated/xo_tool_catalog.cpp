@@ -5,7 +5,7 @@
 
 namespace xo::codemode::catalog_data {
 
-const char *const kCatalogVersion = "1.30fa803c";
+const char *const kCatalogVersion = "1.562310b4";
 
 const NamespaceDef kNamespaces[] = {
     {"xo.animation", "Inspect and control AnimationPlayer nodes, tracks, keys, and editor previews.", "Godot editor tools are available. Use searchTools to find tools, then describeTool to inspect each selected tool before you call it. Return only the required results. Inspect the target before you make changes. Use documented canonical argument keys. Save the scene after scene edits."},
@@ -3414,7 +3414,7 @@ const ToolDef kTools[] = {
         nullptr,
         "none",
         "Reload a scene from disk, discarding the in-memory copy.",
-        "{\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Discard unsaved changes.\",\"type\":\"boolean\"},\"path\":{\"description\":\"Omit to reload the current scene. force true discards unsaved changes.\",\"type\":[\"string\",\"null\"]},\"script\":{\"type\":[\"string\",\"null\"]}},\"type\":\"object\"}",
+        "{\"additionalProperties\":false,\"properties\":{\"force\":{\"default\":false,\"description\":\"Discard unsaved changes.\",\"type\":\"boolean\"},\"path\":{\"description\":\"Omit to reload the current scene. force true discards unsaved changes.\",\"type\":[\"string\",\"null\"]},\"script\":{\"description\":\"Reload open saved scenes that use this script (mutually exclusive with path).\",\"type\":[\"string\",\"null\"]}},\"type\":\"object\"}",
         "{\"additionalProperties\":false,\"properties\":{\"current_scene\":{\"type\":\"string\"},\"reloaded\":{\"items\":{\"type\":\"string\"},\"type\":[\"array\",\"null\"]},\"skipped_unsaved\":{\"items\":{\"type\":\"string\"},\"type\":[\"array\",\"null\"]}},\"type\":\"object\"}",
         "{\"force\":false}",
         "[]",

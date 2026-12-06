@@ -75,41 +75,111 @@ Use JSON when you parse the output. Add `--pretty` when a person reads it.
 Without `--app`, `xo` uses the editor that has the project of the current directory open. When no editor has that project, and only one editor runs, `xo` uses that editor. When more than one editor runs, get their names with `xo list`. Then give `--app <name>` to each command. Names have the form `godot-N` and can change when an editor starts again. Do not keep a name for a long time. Get it again from `xo list` by its project path.
 <!--/xo-cli-only-->
 <!--xo-mcp-only-->
-The `xo` MCP server (`xo mcp`) controls a running Godot editor through **three Code-Mode tools** backed by an embedded JavaScript sandbox:
+The `xo` MCP server (`xo mcp`) controls a running Godot editor through **three Code-Mode tools** backed by an embedded QuickJS-ng sandbox:
 
-1. **`xo_search`** (read-only): Progressive discovery over all ~295 Godot tools.
-   - `action: "search"` with short keywords (`query: "camera"`, `"tilemap paint"`, `"shader validate"`) returns **summaries only**.
-   - `action: "describe_tool"` with `names: ["xo_node_create", "xo_node_property_set"]` (up to 10 names in one turn) returns full schemas, defaults, and Variant field annotations.
-   - `action: "describe_namespace"` (`namespace: "xo.scene"`) returns workflow rules and tools for a domain.
-   - `action: "list_namespaces"` lists every namespace and tool count.
-2. **`xo_inspect`** (read-only JS sandbox): Run async JavaScript for scene/node/script/resource/game inspection, filtering, screenshots, and read-only `dry_run: true` batches. Mutating calls are rejected with `denied:`.
-3. **`xo_execute`** (full JS sandbox): Run async JavaScript for scene/node/script/shader/resource edits, `xo_batch` atomic edits, running/debugging the game, `test_*.gd` suites, and GDScript evaluation.
+1. **`xo_search`** (read-only): Discover tools across the catalog.
+   - `action: "search"` takes short keywords (`"camera"`, `"tilemap paint"`, `"shader validate"`) and returns **summaries only**.
+   - `action: "describe_tool"` takes `names` (1–10 tool names) and returns full schemas, defaults, and Variant fields.
+   - `action: "describe_namespace"` (`namespace: "xo.scene"`) returns the tools and instructions for one domain.
+   - `action: "list_namespaces"` lists all namespaces and tool counts.
+2. **`xo_inspect`** (read-only JS, default 30 s / max 120 s): Inspect scenes, nodes, scripts, resources, game state, screenshots, and read-only `dry_run: true` batches. Mutating calls fail with `denied:`.
+3. **`xo_execute`** (full JS, default 60 s / max 600 s; omitted under `--read-only`): Edit scenes, nodes, scripts, shaders, and resources; run atomic `xo_batch` edits; run or test the game; evaluate GDScript.
 
-Use `xo` when the user asks you to inspect, change, or run a Godot project that is open in the editor. Use it instead of direct file edits or other indirect methods: the editor keeps unsaved changes in memory, and each `xo` edit goes into the undo history.
+Use `xo mcp` whenever the project is open in Godot. Do not edit project files directly while the editor runs. The editor keeps unsaved changes in memory, and `xo` edits record undo history.
+
+If no editor is running, start one from a shell (or ask the user to open the project).<!--xo-bundled-only--> Run the bundled binary in `addons/xo/cli/<platform>/xo[.exe]` (`macos-universal/xo`, `linux-x86_64/xo`, `linux-arm64/xo`, `windows-x86_64/xo.exe`, `windows-arm64/xo.exe`) with `launch --path <project folder>`. If it is absent, fall back to <!--xo-path-only-->`xo` on `PATH` or {{xo}}<!--/xo-path-only--><!--xo-name-only-->`xo` on `PATH`<!--/xo-name-only-->.<!--/xo-bundled-only--><!--xo-direct-only--> Run `{{xo}} launch --path <project folder>`.<!--/xo-direct-only--> The same binary provides `doctor`, `api`, and `js` in the terminal.
+
+### Discovery & read-only orientation
+
+Follow the 3-step loop: **`xo_search` (`search`) → `xo_search` (`describe_tool`, 1–10 names) → `xo_inspect` or `xo_execute`**. List running instances first. Then call `xo_editor_state({})` in a `try` block so the script works with or without `app`:
+
+```javascript
+// Run in xo_inspect
+const listing = await tools.xo_list_instances({});
+try {
+    const state = await tools.xo_editor_state({});
+    const tree = state.current_scene ? await tools.xo_scene_tree({depth: 3, limit: 100}) : null;
+    text({instances: listing.instances, state, root: tree ? tree.root_node : null});
+} catch (err) {
+    text({error: String(err), instances: listing.instances});
+}
+```
 
 ### Code-Mode JavaScript conventions
 
-- **Always follow the 3-step loop**: `xo_search` → `describe_tool` (batch up to 10 names) → `xo_inspect` or `xo_execute`.
-- **Globals in `xo_inspect` / `xo_execute`**: `tools.xo_*()`, `searchTools(query, opts?)`, `describeTool(nameOrNames)`, `describeNamespace(ns)`, `ALL_TOOLS`, `text(...)` (`console.log`), `image(result)`, and `tempPath(filename?)`.
-- **Targeting multiple editors**: Call `await tools.xo_list_instances()` to inspect live instances, then pass `app: "godot-N"` on `xo_inspect` / `xo_execute`.
-- **Variant values** (in `xo_node_property_set`, `xo_resource_create`, `xo_node_transform3d`, etc.):
-  - Primitives and strings are plain JS literals (`100`, `true`, `"Hero"`). `null` clears a property.
-  - Typed vector/color/basis fields accept numeric arrays (`[1, 2, 3]`, `[1, 0, 0, 1]`) or `"#rrggbb"` / `"#rrggbbaa"` for `Color`.
-  - General Godot expressions use `{ variant_expression: "Vector3(0, 1, 5)" }`.
-- **Screenshots & images**: Pass either an individual image handle (`image(shot.shots[0].image_data)`) or a whole screenshot result (`image(shot)`) to attach it natively. Never print raw base64 (and `text()` redacts image handles automatically).
-- **Atomic multi-step edits**: Use `tools.xo_batch({ steps: [{ tool: "xo_node_create", arguments: { path: "/Enemy", type: "Node2D" } }, ...] })` so related edits roll back together on failure.
-- **Error prefixes**: Tool failures start with stable prefixes (`validation:`, `denied:`, `not_ready:`, `no_instance:`, `timeout:`, `cancelled:`, `outcome_unknown:`, `remote_error:`, plus `unsupported_headless:` and `no_game_session:`).
-- **Shell fallback (without MCP)**: Run `xo api search <keywords>`, `xo api describe <tool>`, or `xo js --file step.js` (portable across bash, PowerShell, and `cmd.exe`).
+- **Globals**: `tools.xo_*()`, `searchTools(query, opts?)`, `describeTool(nameOrNames)`, `describeNamespace(ns)`, `ALL_TOOLS`, `text(...)` (`console.log`), `image(result)`, and `tempPath(filename?)`.
+- **Canonical keys & Variant values**: Pass exact `snake_case` keys from `describe_tool`. Use plain JS literals for primitives and strings (`100`, `true`, `"Hero"`). Use `null` to clear a property. Typed vector/color/basis fields accept numeric arrays (`[1, 2, 3]`, `[1, 0, 0, 1]`) or `"#rrggbb"` / `"#rrggbbaa"` for `Color`. General Godot expressions use `{variant_expression: "Vector3(0, 1, 5)"}`.
+- **Check `batch.ok` before saving**: Only call `xo_scene_save({})` when `batch.ok` is `true`.
+
+```javascript
+// Run in xo_execute
+const batch = await tools.xo_batch({
+    strict: true,
+    steps: [
+        {
+            label: "create enemy",
+            tool: "xo_node_create",
+            arguments: {path: "/Enemy", type: "Node3D"}
+        },
+        {
+            label: "position enemy",
+            tool: "xo_node_property_set",
+            arguments: {
+                path: "/Enemy",
+                property_name: "position",
+                value: {variant_expression: "Vector3(0, 1, 5)"}
+            }
+        }
+    ]
+});
+if (!batch.ok) {
+    text({
+        ok: false,
+        failed_index: batch.failed_index,
+        rollback_scope: batch.rollback_scope,
+        steps: batch.steps,
+        left_state: batch.left_state
+    });
+} else {
+    const saved = await tools.xo_scene_save({});
+    text({ok: true, saved});
+}
+```
+
+- **Visual verification**: In `xo_execute`, clear the selection with `xo_editor_selection_set({paths: []})`. This removes selection tint and gizmos from the viewport. Then take the screenshot and attach it with `image(shot)`. In `xo_inspect`, call `xo_editor_screenshot` directly without changing the selection. Never print raw base64 (`text()` hides image handles automatically).
+
+```javascript
+// Run in xo_execute
+await tools.xo_editor_selection_set({paths: []});
+const shot = await tools.xo_editor_screenshot({source: "auto"});
+image(shot);
+text({source: shot.source, count: shot.shots.length});
+```
+
+### Error recovery
+
+| Prefix | Meaning | What to do |
+| --- | --- | --- |
+| `validation:` | Bad or unknown argument key or type | Call `xo_search` (`describe_tool`) and fix the payload. |
+| `denied:` | Mutating tool in `xo_inspect`, `--read-only`, `--no-eval`, or `xo_editor_quit` disabled | Move mutations to `xo_execute`, or stay within the server policy. |
+| `not_ready:` | Editor busy importing/scanning or session warming up | Wait briefly and re-check `tools.xo_editor_state({})`. |
+| `no_instance:` | No matching editor running, or multiple editors without `app` | Call `tools.xo_list_instances({})` and pass `app: "godot-N"`, or start Godot from a shell. |
+| `timeout:` / `cancelled:` | Script or RPC exceeded `timeout_ms` or was cancelled | For read-only calls, retry with a larger `timeout_ms`. For mutations, **inspect editor state first** before retrying so edits do not apply twice. |
+| `outcome_unknown:` | Transport dropped mid-flight during a mutation | **Never blindly retry.** Inspect `tools.xo_editor_state({})` / `tools.xo_scene_tree({})` first to see what applied. |
+| `unsupported_headless:` / `no_game_session:` | Windowed-only action in headless editor, or no running game | Use a windowed editor for screenshots/audio preview, or start the game with `tools.xo_project_run(...)`. |
+| `remote_error:` | Godot handler rejected the operation | Read the message and inspect `tools.xo_editor_output({limit: 20})`. |
+
+Read [references/xo-mcp-codemode.md](references/xo-mcp-codemode.md) for sandbox limits, multi-instance targeting, `xo_batch` rollback / `left_state`, GDScript `xo_eval` pitfalls, and full workflow recipes.
 <!--/xo-mcp-only-->
 
 ### Godot versions
 
 `xo` operates with Godot 4.4 and later. Some features need Godot 4.5 or later:
 
-- `new_errors_since_last_request` and `current_scene_unsaved` in `xo editor state`.
-- The `output` of `xo eval`. On 4.4 the reply has `output_capture: "unavailable"`.
-- The `output` and `errors` of `xo game eval`.
-- `xo scene close` and `xo scene create --unsaved`.
+- `new_errors_since_last_request` and `current_scene_unsaved` in <!--xo-cli-only-->`xo editor state`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_editor_state({})`<!--/xo-mcp-only-->.
+- The `output` of <!--xo-cli-only-->`xo eval`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_eval(...)`<!--/xo-mcp-only-->. On 4.4 the reply has `output_capture: "unavailable"`.
+- The `output` and `errors` of <!--xo-cli-only-->`xo game eval`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_game_eval(...)`<!--/xo-mcp-only-->.
+- <!--xo-cli-only-->`xo scene close` and `xo scene create --unsaved`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_scene_close(...)` and `tools.xo_scene_create({unsaved: true, ...})`<!--/xo-mcp-only-->.
 
 ### Critical conventions
 
@@ -127,7 +197,7 @@ Use `xo` when the user asks you to inspect, change, or run a Godot project that 
 
 ### Changes that the editor can lose without an error
 
-- **A script edit can reset the exported values of open instances.** When you change a script that has `@export` properties, the editor reloads the script. The instances of that script in open scenes can then get the default values of the script. The next `scene save` writes these defaults into the scene, and replaces the values that the instanced scenes set. After you edit such a script, reload each open scene that uses the script before you save it: <!--xo-cli-only-->`xo scene reload res://path/to/scene.tscn`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_scene_reload({ path: "res://path/to/scene.tscn" })`<!--/xo-mcp-only-->. The command refuses a scene with unsaved changes unless you add `force`, which discards those changes. Decide about each such scene. After the save, examine the diff of the scene file.
+- **A script edit can reset the exported values of open instances.** When you change a script that has `@export` properties, the editor reloads the script. The instances of that script in open scenes can then get the default values of the script. The next `scene save` writes these defaults into the scene, and replaces the values that the instanced scenes set. After you edit such a script, reload each open scene that uses the script before you save it: <!--xo-cli-only-->`xo scene reload --script res://path/to/script.gd` or `xo scene reload res://path/to/scene.tscn`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_scene_reload({ script: "res://path/to/script.gd" })` or `tools.xo_scene_reload({ path: "res://path/to/scene.tscn" })`<!--/xo-mcp-only-->. **Warning:** `--script` / `{ script }` silently skips unsaved open scenes into `skipped_unsaved` without an error and ignores `force`. Always inspect `skipped_unsaved`; saving a skipped scene can overwrite instanced `@export` values with defaults. Reload an unsaved scene by path with `force` only if you want to discard its unsaved edits. After the save, examine the diff of the scene file.
 - **Check scene ownership before you edit an instance.** An instanced scene is, for example, a glTF model or a prefab `.tscn`. A child added directly below the instance root belongs to the edited scene and saves without Editable Children. Edits to imported children need Editable Children. `xo` refuses changes that Godot would drop on save. Raw `eval` code can bypass this check. When an instance is editable, the saved file also keeps the current pose of each skeleton bone. This adds many `bones/N/...` lines to the diff.
 
 ### What you must not do
@@ -227,11 +297,13 @@ Read only the reference that the task needs.
 <!--xo-mcp-only-->
 ### The MCP session loop
 
-1. **Orient & inspect** (in `xo_inspect`): Call `tools.xo_editor_state()`, `tools.xo_scene_tree({})`, `tools.xo_node_property_get(...)`, and `tools.xo_file_read(...)` in a single script, filter nodes directly in JavaScript, and return only the data you need.
+1. **Orient & inspect** (in `xo_inspect`): Call `tools.xo_editor_state({})`, `tools.xo_scene_tree({})`, `tools.xo_node_property_get(...)`, and `tools.xo_file_read(...)` in a single script, filter nodes directly in JavaScript, and return only the data you need.
 2. **Discover schemas** (in `xo_search`): Use `action: "search"` then `action: "describe_tool"` (batching up to 10 names) before calling unfamiliar tools.
 3. **Act** (in `xo_execute`): Prefer structured `tools.xo_*` calls and `tools.xo_batch` over `tools.xo_eval`.
-4. **Verify**: Check `diagnostics` from `xo_script_create` / `xo_script_patch` (or run `xo_script_check` after `xo_file_edit`), inspect `xo_editor_state` / `xo_editor_output`, clear selection and capture `image(await tools.xo_editor_screenshot({}))` for visible changes, or run `xo_project_run` / `xo_test_run`.
-5. **Save & finish**: Call `tools.xo_scene_save({})` when keeping edits, stop any running game (`tools.xo_project_stop({})`), and check `git status`.
+4. **Verify**: Check `diagnostics` from `xo_script_create` / `xo_script_patch` (or run `xo_script_check` after `xo_file_edit`), inspect `xo_editor_state` / `xo_editor_output`, clear selection (`tools.xo_editor_selection_set({paths: []})`) and capture `image(await tools.xo_editor_screenshot({source: "auto"}))` for visible changes, or run `xo_project_run` (pass `noSave: true` if you do not want it to save unsaved scenes) / `xo_test_run`. Close any dialog you opened with `tools.xo_editor_dialog_close(...)`.
+5. **Save & finish**: Call `tools.xo_scene_save({})` when keeping edits, stop any running game (`tools.xo_project_stop({})`), and check `git status` when the project uses Git.
+
+Read [references/xo-mcp-codemode.md](references/xo-mcp-codemode.md) for deeper Code-Mode recipes and runtime limits.
 <!--/xo-mcp-only-->
 
 ## Workflow
@@ -244,7 +316,7 @@ Use this workflow for design, review, teaching, and build tasks. When you act on
    - Determine genre, target platforms, primary inputs, weakest device, expected content scale, and multiplayer needs when they have an effect on the answer.
    - Ask only for missing facts that would change the recommendation. Otherwise, state a reasonable assumption and continue.
 2. Examine the project when one is available.
-   - When an editor with the xo addon runs, inspect the project through `xo`: `xo editor state`, `xo scene tree`, `xo file read`, `xo project setting get`. Otherwise, read the files directly.
+   - When an editor with the xo addon runs, inspect the project through `xo`: <!--xo-cli-only-->`xo editor state`, `xo scene tree`, `xo file read`, `xo project setting get`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_editor_state({})`, `tools.xo_scene_tree({})`, `tools.xo_file_read(...)`, `tools.xo_project_setting_get(...)`<!--/xo-mcp-only-->. Otherwise, read the files directly.
    - Read `project.godot`, representative `.tscn`/`.tres` files, scripts, autoloads, input actions, collision layers, renderer choice, and the project tree.
    - Record the conventions the project already uses: architecture patterns, communication style, data layout, naming, and language. These conventions have priority over the defaults in this skill.
    - Trace ownership and lifetime through the real scene boundaries. Do not infer architecture from filenames alone.
@@ -255,12 +327,17 @@ Use this workflow for design, review, teaching, and build tasks. When you act on
    - Read [references/3d-principles.md](references/3d-principles.md) for 3D scale, imports, transforms, lighting, navigation, materials, or rendering.
    - Read [references/production-and-review.md](references/production-and-review.md) for UI, audio, accessibility, profiling, production plans, project reviews, testing, or release readiness.
    - Read all four design references when you produce a curriculum or a broad onboarding guide.
+<!--xo-cli-only-->
    - Read the `xo-*` reference named in the routing table above when you act on a project that is open in the editor.
+<!--/xo-cli-only-->
+<!--xo-mcp-only-->
+   - Read [references/xo-mcp-codemode.md](references/xo-mcp-codemode.md) for Code-Mode sandbox limits, `xo_batch` rollback / `left_state`, `xo_eval` pitfalls, and workflow recipes.
+<!--/xo-mcp-only-->
 5. For new work, choose the smallest architecture that supports the demonstrated game.
    - Avoid speculative systems and generic frameworks before the first playable loop.
    - Distinguish a durable principle from a project-specific choice.
    - Explain the exceptions when you recommend a strong default.
-6. Verify version-sensitive claims against the official Godot documentation when exact current behavior is important. Prefer the Godot primary documentation, and state the Godot version you assume. With the editor running, `xo project class <Class> --docs` gives the class documentation of the engine build in use.
+6. Verify version-sensitive claims against the official Godot documentation when exact current behavior is important. Prefer the Godot primary documentation, and state the Godot version you assume. With the editor running, <!--xo-cli-only-->`xo project class <Class> --docs`<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_project_class({name: "<Class>", include_docs: true})`<!--/xo-mcp-only--> gives the class documentation of the engine build in use.
 
 ## Response patterns
 
@@ -302,7 +379,7 @@ Teach one complete vertical slice before you show a catalog of nodes. Connect ea
 
 Use the project's existing language, style, and patterns. When the project has no example for the code you write, use the idioms in this skill. If no language is specified, use typed Godot 4.x GDScript and say that the architecture is language-independent. Keep examples small so that they show the idiom and do not bring in a framework.
 
-When the editor runs and the user wants the change applied, apply it through `xo`: `xo script create` or `xo script patch` for scripts, `xo file edit` for other text files, `xo node create` and `xo node property set` for scene structure. Then verify it with step 4 of the session loop.
+When the editor runs and the user wants the change applied, apply it through `xo`: <!--xo-cli-only-->`xo script create` or `xo script patch` for scripts, `xo file edit` for other text files, `xo node create` and `xo node property set` for scene structure<!--/xo-cli-only--><!--xo-mcp-only-->`tools.xo_script_create` or `tools.xo_script_patch` for scripts, `tools.xo_file_edit` for other text files, `tools.xo_node_create` and `tools.xo_node_property_set` for scene structure<!--/xo-mcp-only-->. Then verify it with step 4 of the session loop.
 
 ## Default checks
 

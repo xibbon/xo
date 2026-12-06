@@ -3,7 +3,7 @@ interface:
   short_description: Design, review, and build Godot games in the Godot editor
   default_prompt: Use $godot-xo to review my Godot game architecture,
     recommend better 2D or 3D defaults, and apply changes to the project open
-    in the Godot editor with the xo command.
+    in the Godot editor through xo.
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

@@ -27,14 +27,23 @@ def host_cli_relpath() -> Path:
 
 
 def main():
-    tmp = Path(tempfile.mkdtemp(prefix="xo-skill-"))
+    tmp = Path(tempfile.mkdtemp(prefix="xo-skill-")).resolve()
     try:
         home = tmp / "home"
         project = tmp / "game"
         home.mkdir()
         project.mkdir()
         (project / "project.godot").write_text("")
-        env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
+        appdata = tmp / "appdata"
+        localappdata = tmp / "localappdata"
+        appdata.mkdir()
+        localappdata.mkdir()
+        env = dict(os.environ, HOME=str(home), USERPROFILE=str(home),
+                   APPDATA=str(appdata), LOCALAPPDATA=str(localappdata),
+                   XO_CONFIG_DIR=str(tmp / "xo-config"), XO_RUNTIME_DIR=str(tmp / "xo-runtime"))
+        for var in ("XDG_CONFIG_HOME", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "OPENCODE_CONFIG",
+                    "OPENCODE_CONFIG_DIR", "HERMES_HOME", "COPILOT_HOME", "PI_CODING_AGENT_DIR"):
+            env.pop(var, None)
         run = lambda *a, **kw: xo_json(*a, "--path", str(project), env=env, **kw)  # noqa: E731
 
         rows = run("skill", "list")
@@ -143,8 +152,8 @@ def main():
             link = tmp / "xo-link"
             link.symlink_to(XO.resolve())
             link_env = dict(env, XO_ADDON_DIR=str(XO.resolve().parent / "addon" / "xo"))
-            subprocess.run([str(link), "skill", "install", "--agent", "claude", *at], env=link_env, check=True,
-                           capture_output=True)
+            subprocess.run([str(link), "skill", "install", "--agent", "claude", "--interface", "cli", *at],
+                           env=link_env, check=True, capture_output=True)
             text = (skill / "SKILL.md").read_text()
             check("the skill names the link, not its target", f"run it as {link}." in text,
                   [line for line in text.splitlines() if "run it as" in line.lower()])
@@ -158,13 +167,14 @@ def main():
             rows = xo_json("skill", "list", *at, "--scope", "project", env=path_env)
             check("a path form of the xo on PATH is current",
                   [r for r in rows if r["agent"] == "claude"][0]["status"] == "current", rows[0])
-            xo_json("skill", "install", "--agent", "claude", *at, env=path_env)
+            xo_json("skill", "install", "--agent", "claude", "--interface", "cli", *at, env=path_env)
             text = (skill / "SKILL.md").read_text()
             check("a project skill uses the name when xo is on PATH",
                   "Run it as `xo`." in text and str(tmp) not in text and str(XO.resolve()) not in text)
             check("the manifest has no user path", str(tmp) not in manifest.read_text()
                   and str(XO.resolve()) not in manifest.read_text(), manifest.read_text()[:200])
-            r = xo_json("skill", "install", "--agent", "claude", *at, "--scope", "global", env=path_env)
+            r = xo_json("skill", "install", "--agent", "claude", "--interface", "cli", *at, "--scope", "global",
+                        env=path_env)
             text = (home / ".claude" / "skills" / "godot-xo" / "SKILL.md").read_text()
             check("a global skill uses bundled first and names the xo on PATH as fallback",
                   "addons/xo/cli/" in text and f"or {bin_dir / 'xo'}." in text)
@@ -248,10 +258,12 @@ def main():
             p3_manifest = json.loads(
                 (project3 / ".claude" / "skills" / "godot-xo" / ".xo-install.json").read_text(encoding="utf-8"))
             check("bundled xo on project without cli/ writes direct skill with executable path",
-                  not p3_manifest.get("bundled") and str(bundled_xo).replace("\\", "/") in p3_text)
+                  not p3_manifest.get("bundled") and str(bundled_xo.resolve()).replace("\\", "/") in p3_text,
+                  (str(bundled_xo.resolve()), p3_manifest))
 
-            # Installing a project skill on a project WITH addons/xo/cli/ produces a portable bundled skill.
-            p_inst = subprocess.run([str(bundled_xo), "skill", "install", "--agent", "claude", "--force", *at],
+            # Installing a project CLI skill on a project WITH addons/xo/cli/ produces a portable bundled skill.
+            p_inst = subprocess.run([str(bundled_xo), "skill", "install", "--agent", "claude", "--interface", "cli",
+                                     "--force", *at],
                                     env=clean_env, capture_output=True, text=True, encoding="utf-8", check=True)
             inst_rows = json.loads(p_inst.stdout)
             check("bundled xo installs project skill", inst_rows[0]["status"] == "current", inst_rows)
@@ -302,14 +314,15 @@ def main():
             # Global skill installed by bundled_xo keeps absolute fallback path, stays Current from another
             # bundled project, and reports other_xo when probed by a different standalone xo.
             p_glob = subprocess.run([str(bundled_xo), "skill", "install", "--agent", "claude", "--scope", "global",
-                                     "--force", *at], env=clean_env, capture_output=True, text=True, encoding="utf-8",
-                                    check=True)
+                                     "--interface", "cli", "--force", *at], env=clean_env, capture_output=True,
+                                    text=True, encoding="utf-8", check=True)
             glob_rows = json.loads(p_glob.stdout)
             check("bundled xo installs global skill", glob_rows[0]["status"] == "current", glob_rows)
             gtext = (home / ".claude" / "skills" / "godot-xo" / "SKILL.md").read_text(encoding="utf-8")
             check("bundled global skill has bundled paths and keeps absolute fallback",
                   "addons/xo/cli/macos-universal/xo" in gtext
-                  and str(bundled_xo).replace("\\", "/") in gtext)
+                  and str(bundled_xo.resolve()).replace("\\", "/") in gtext,
+                  str(bundled_xo.resolve()))
             p_other_proj = subprocess.run(
                 [str(project2 / "addons" / "xo" / "cli" / host_cli_relpath()), "skill", "list", "--scope", "global"],
                 env=clean_env, cwd=str(project2), capture_output=True, text=True, encoding="utf-8", check=True)
@@ -331,8 +344,9 @@ def main():
                   and "<!--xo-" not in mcp_text and "<!--/xo-" not in mcp_text)
             check("mcp skill omits CLI str_to_var quoting and non-existent xo_node_find",
                   "str_to_var" not in mcp_text and "xo_node_find" not in mcp_text)
-            check("mcp skill keeps design refs and omits cli-only xo-*.md refs",
+            check("mcp skill keeps design refs + xo-mcp-codemode.md and omits cli-only xo-*.md refs",
                   (skill / "references" / "core-principles.md").is_file()
+                  and (skill / "references" / "xo-mcp-codemode.md").is_file()
                   and not (skill / "references" / "xo-editor-and-scenes.md").exists())
             list_after_mcp = [r for r in run("skill", "list", "--scope", "project") if r["agent"] == "claude"][0]
             check("skill list reports installed mcp skill as current",
@@ -340,6 +354,220 @@ def main():
             r_reinstall = run("skill", "install", "--agent", "claude")
             check("skill install without --interface preserves mcp interface",
                   r_reinstall[0]["status"] == "current" and r_reinstall[0]["interface"] == "mcp", r_reinstall)
+
+            # Env overrides (CLAUDE_CONFIG_DIR, XDG_CONFIG_HOME) are honored for global skill installs.
+            claude_override = tmp / "claude-cfg"
+            xdg_override = tmp / "xdg-cfg"
+            override_env = dict(env, CLAUDE_CONFIG_DIR=str(claude_override), XDG_CONFIG_HOME=str(xdg_override))
+            r_cl_ovr = xo_json("skill", "install", "--agent", "claude", "--scope", "global", env=override_env)
+            check("CLAUDE_CONFIG_DIR redirects global claude skill install",
+                  r_cl_ovr[0]["status"] == "current"
+                  and (claude_override / "skills" / "godot-xo" / "SKILL.md").is_file()
+                  and (claude_override / ".claude.json").is_file(), r_cl_ovr)
+            r_oc_ovr = xo_json("skill", "install", "--agent", "opencode", "--scope", "global", env=override_env)
+            check("XDG_CONFIG_HOME redirects global opencode skill install",
+                  r_oc_ovr[0]["status"] == "current"
+                  and (xdg_override / "opencode" / "skills" / "godot-xo" / "SKILL.md").is_file()
+                  and (xdg_override / "opencode" / "opencode.json").is_file(), r_oc_ovr)
+
+            # Phase 4 end-to-end MCP registration, switch, remove, --no-mcp-config, preflight,
+            # mcp-setup, mcp-remove, doctor warnings, and partial-failure exit code 1.
+            p4_proj = tmp / "p4-game"
+            p4_proj.mkdir()
+            (p4_proj / "project.godot").write_text("")
+            p4_run = lambda *a, **kw: xo_json(*a, "--path", str(p4_proj), env=env, **kw)  # noqa: E731
+
+            # 1. Fresh install defaults to MCP and auto-registers .mcp.json and .codex/config.toml.
+            r_fresh = p4_run("skill", "install", "--agent", "claude", "--agent", "codex")
+            check("fresh install defaults to mcp and auto-registers MCP configs",
+                  all(x["interface"] == "mcp" and x["mcp_status"] == "registered_current" for x in r_fresh)
+                  and (p4_proj / ".mcp.json").is_file()
+                  and (p4_proj / ".codex" / "config.toml").is_file(), r_fresh)
+
+            # 2. Switch MCP -> CLI removes managed entry; CLI update keeps CLI.
+            r_sw = p4_run("skill", "install", "--agent", "claude", "--interface", "cli")
+            check("MCP -> CLI switch removes managed .mcp.json entry",
+                  r_sw[0]["interface"] == "cli" and r_sw[0]["mcp_status"] == "not_registered", r_sw)
+            r_keep_cli = p4_run("skill", "install", "--agent", "claude")
+            check("updating CLI install without --interface preserves cli and does not register MCP",
+                  r_keep_cli[0]["interface"] == "cli" and r_keep_cli[0]["mcp_status"] == "not_registered", r_keep_cli)
+
+            # 3. --no-mcp-config skips config modification on both install and remove.
+            r_nomcp = p4_run("skill", "install", "--agent", "claude", "--interface", "mcp", "--no-mcp-config")
+            check("install --no-mcp-config skips MCP registration",
+                  r_nomcp[0]["interface"] == "mcp" and r_nomcp[0]["mcp_status"] == "not_registered", r_nomcp)
+            r_reg = p4_run("skill", "install", "--agent", "claude")
+            check("subsequent install registers MCP entry",
+                  r_reg[0]["mcp_status"] == "registered_current", r_reg)
+            r_rm_nomcp = p4_run("skill", "remove", "--agent", "claude", "--no-mcp-config")
+            check("remove --no-mcp-config keeps MCP entry intact",
+                  r_rm_nomcp[0]["status"] == "not_installed" and r_rm_nomcp[0]["mcp_status"] == "registered_current",
+                  r_rm_nomcp)
+
+            # 4. Standalone mcp-remove cleans up leftover managed entry.
+            r_mcprm = p4_run("skill", "mcp-remove", "--agent", "claude")
+            check("skill mcp-remove removes managed entry",
+                  r_mcprm[0]["mcp_status"] == "not_registered", r_mcprm)
+
+            # 5. Custom entry is preserved across install and remove.
+            custom_mcp = json.dumps({"mcpServers": {"godot-xo": {"command": "xo", "args": ["mcp", "--read-only"]}}})
+            (p4_proj / ".mcp.json").write_text(custom_mcp, encoding="utf-8")
+            r_cust_in = p4_run("skill", "install", "--agent", "claude")
+            check("install preserves custom MCP entry",
+                  r_cust_in[0]["mcp_status"] in ("registered_custom_current", "registered_custom_for_other_xo")
+                  and (p4_proj / ".mcp.json").read_text(encoding="utf-8") == custom_mcp, r_cust_in)
+            r_cust_rm = p4_run("skill", "remove", "--agent", "claude")
+            check("remove preserves custom MCP entry",
+                  (p4_proj / ".mcp.json").read_text(encoding="utf-8") == custom_mcp, r_cust_rm)
+
+            # 6. Preflight on install --agent all refuses if an automatic MCP config has a ParseError
+            #    before installing any agent!
+            p4_proj2 = tmp / "p4-preflight"
+            p4_proj2.mkdir()
+            (p4_proj2 / "project.godot").write_text("")
+            (p4_proj2 / ".mcp.json").write_text("{ malformed json", encoding="utf-8")
+            p_pf = xo("skill", "install", "--agent", "all", "--path", str(p4_proj2), env=env, check=False)
+            check("install --agent all preflight fails fast on MCP config parse error without half-installing",
+                  p_pf.returncode != 0
+                  and not (p4_proj2 / ".claude" / "skills" / "godot-xo").exists()
+                  and not (p4_proj2 / ".agents" / "skills" / "godot-xo").exists()
+                  and not (p4_proj2 / ".gemini" / "skills" / "godot-xo").exists(), p_pf.stderr)
+
+            # 6b. Un-manifested modified folder + malformed .mcp.json: preflight catches ParseError
+            #     because effective_install_interface agrees with install() (Mcp default).
+            unman_skill = p4_proj2 / ".claude" / "skills" / "godot-xo"
+            unman_skill.mkdir(parents=True)
+            (unman_skill / "SKILL.md").write_text("custom unmanifested", encoding="utf-8")
+            p_pf_unman = xo("skill", "install", "--agent", "claude", "--force", "--path", str(p4_proj2), env=env,
+                            check=False)
+            check("un-manifested folder preflights .mcp.json before --force replaces it",
+                  p_pf_unman.returncode != 0
+                  and (unman_skill / "SKILL.md").read_text(encoding="utf-8") == "custom unmanifested",
+                  p_pf_unman.stderr)
+
+            # 7. mcp-setup prints valid guidance JSON for both an agent and Other (.mcp.json).
+            g_claude = p4_run("skill", "mcp-setup", "--agent", "claude")
+            g_other = p4_run("skill", "mcp-setup")
+            check("skill mcp-setup returns client guidance and snippet",
+                  g_claude["client"] == "claude" and "claude mcp add" in g_claude["cli_command"]
+                  and g_other["client"] == "other" and g_other["config_path"] == ".mcp.json", (g_claude, g_other))
+
+            # 8. doctor reports MCP warning when MCP skill is installed without server entry,
+            #    and deduplicates global-only MCP warnings (Hermes) across project & global scopes.
+            p4_run("skill", "install", "--agent", "gemini", "--no-mcp-config")
+            p4_run("skill", "install", "--agent", "hermes", "--scope", "project")
+            p4_run("skill", "install", "--agent", "hermes", "--scope", "global")
+            p_doc = xo("doctor", "--path", str(p4_proj), env=env, check=False)
+            doc_list = json.loads(p_doc.stdout)
+            doc_map = {c["check"]: c for c in doc_list}
+            hermes_mcp_checks = [c for c in doc_list if c["check"].startswith("mcp:hermes:")]
+            check("doctor warns when installed MCP skill is missing MCP server registration",
+                  "mcp:gemini:project" in doc_map and doc_map["mcp:gemini:project"]["status"] == "warning",
+                  doc_map.get("mcp:gemini:project"))
+            check("doctor deduplicates global-only Hermes MCP warning across scopes",
+                  len(hermes_mcp_checks) == 1 and hermes_mcp_checks[0]["check"] == "mcp:hermes:global",
+                  hermes_mcp_checks)
+
+            # 9. Partial failure: skill installs, MCP config write fails (directory at .mcp.json) -> exit code 1,
+            #    skill kept, row reports mcp_status=write_error.
+            p4_proj3 = tmp / "p4-partial"
+            p4_proj3.mkdir()
+            (p4_proj3 / "project.godot").write_text("")
+            (p4_proj3 / ".mcp.json").mkdir()
+            p_part = xo("skill", "install", "--agent", "claude", "--path", str(p4_proj3), env=env, check=False)
+            part_rows = json.loads(p_part.stdout)
+            check("partial failure keeps installed skill, reports write_error, and exits 1",
+                  p_part.returncode == 1
+                  and (p4_proj3 / ".claude" / "skills" / "godot-xo" / "SKILL.md").is_file()
+                  and part_rows[0]["status"] == "current"
+                  and part_rows[0]["mcp_status"] == "write_error"
+                  and bool(part_rows[0].get("mcp_error")), (p_part.returncode, part_rows))
+
+            # 10. Un-manifested skill folder + pre-existing managed `.mcp.json` (e.g. from `claude mcp add`):
+            #     `skill list` reports interface "unknown", and `remove --force` / `install --interface cli --force`
+            #     must NOT delete `.mcp.json`.
+            p4_proj4 = tmp / "p4-unmanifested"
+            p4_proj4.mkdir()
+            (p4_proj4 / "project.godot").write_text("")
+            user_mcp = json.dumps({"mcpServers": {"godot-xo": {"command": "xo", "args": ["mcp"]}}}, indent=2) + "\n"
+            (p4_proj4 / ".mcp.json").write_text(user_mcp, encoding="utf-8")
+            unman_dir = p4_proj4 / ".claude" / "skills" / "godot-xo"
+            unman_dir.mkdir(parents=True)
+            (unman_dir / "SKILL.md").write_text("user skill without manifest", encoding="utf-8")
+            unman_list = json.loads(
+                xo("skill", "list", "--scope", "project", "--path", str(p4_proj4), env=env).stdout
+            )
+            unman_claude = next(x for x in unman_list if x["agent"] == "claude")
+            unman_codex = next(x for x in unman_list if x["agent"] == "codex")
+            check("skill list reports interface unknown for un-manifested user folder and empty when not installed",
+                  unman_claude["status"] == "modified" and unman_claude["interface"] == "unknown"
+                  and unman_codex["status"] == "not_installed" and unman_codex["interface"] == "",
+                  (unman_claude, unman_codex))
+            r_unman_rm = json.loads(
+                xo("skill", "remove", "--agent", "claude", "--force", "--path", str(p4_proj4), env=env).stdout
+            )
+            check("remove --force on un-manifested folder keeps user's .mcp.json intact",
+                  not unman_dir.exists() and (p4_proj4 / ".mcp.json").read_text(encoding="utf-8") == user_mcp,
+                  r_unman_rm)
+            unman_dir.mkdir(parents=True)
+            (unman_dir / "SKILL.md").write_text("user skill without manifest", encoding="utf-8")
+            r_unman_cli = json.loads(
+                xo("skill", "install", "--agent", "claude", "--interface", "cli", "--force",
+                   "--path", str(p4_proj4), env=env).stdout
+            )
+            check("install --interface cli --force on un-manifested folder keeps user's .mcp.json intact",
+                  r_unman_cli[0]["interface"] == "cli"
+                  and (p4_proj4 / ".mcp.json").read_text(encoding="utf-8") == user_mcp,
+                  r_unman_cli)
+
+            # 11. `mcp-setup --agent cursor --scope global` exits with Usage error (64) instead of pointing at .cursor/mcp.json.
+            p_cur_g = xo("skill", "mcp-setup", "--agent", "cursor", "--scope", "global",
+                         "--path", str(p4_proj), env=env, check=False)
+            check("mcp-setup --agent cursor --scope global fails with usage error",
+                  p_cur_g.returncode == 64 and "project-scoped" in p_cur_g.stderr.lower(),
+                  (p_cur_g.returncode, p_cur_g.stderr))
+
+            # 12. Bundled `xo skill list` persists shell env overrides into config.json without recording xo_cli,
+            #     and a later `xo doctor` from a minimal GUI-like env (no overrides, empty PATH) preserves them.
+            ovr_cfg = tmp / "bundled-ovr-cfg"
+            ovr_claude = tmp / "bundled-ovr-claude"
+            ovr_env = dict(clean_env, XO_CONFIG_DIR=str(ovr_cfg), CLAUDE_CONFIG_DIR=str(ovr_claude))
+            subprocess.run([str(bundled_xo), "skill", "list", "--path", str(project)],
+                           env=ovr_env, capture_output=True, text=True, encoding="utf-8", check=True)
+            ovr_json = json.loads((ovr_cfg / "config.json").read_text(encoding="utf-8"))
+            check("bundled xo skill list persists agent_env_overrides without xo_cli",
+                  "xo_cli" not in ovr_json
+                  and ovr_json.get("agent_env_overrides", {}).get("CLAUDE_CONFIG_DIR") == str(ovr_claude),
+                  ovr_json)
+            gui_env = {k: v for k, v in clean_env.items() if k != "CLAUDE_CONFIG_DIR"}
+            gui_env["XO_CONFIG_DIR"] = str(ovr_cfg)
+            gui_env["PATH"] = ""
+            p_gui_doc = subprocess.run([str(bundled_xo), "doctor", "--path", str(project)],
+                                       env=gui_env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                       encoding="utf-8", check=False)
+            ovr_after = json.loads((ovr_cfg / "config.json").read_text(encoding="utf-8"))
+            gui_doc_map = {c["check"]: c for c in json.loads(p_gui_doc.stdout)}
+            check("minimal-env non-TTY xo doctor preserves previously captured agent_env_overrides and reports them",
+                  ovr_after.get("agent_env_overrides", {}).get("CLAUDE_CONFIG_DIR") == str(ovr_claude)
+                  and "shell_env" in gui_doc_map
+                  and f"CLAUDE_CONFIG_DIR={ovr_claude}" in gui_doc_map["shell_env"]["detail"],
+                  (ovr_after, gui_doc_map.get("shell_env")))
+            if os.name != "nt":
+                import pty
+                master_fd, slave_fd = pty.openpty()
+                try:
+                    p_tty_doc = subprocess.run([str(bundled_xo), "doctor", "--path", str(project)],
+                                               env=gui_env, stdin=slave_fd, capture_output=True, text=True,
+                                               encoding="utf-8", check=False)
+                finally:
+                    os.close(slave_fd)
+                    os.close(master_fd)
+                ovr_tty = json.loads((ovr_cfg / "config.json").read_text(encoding="utf-8"))
+                tty_doc_map = {c["check"]: c for c in json.loads(p_tty_doc.stdout)}
+                check("interactive TTY xo doctor clears unset agent_env_overrides and reports none",
+                      "agent_env_overrides" not in ovr_tty
+                      and "overrides: none" in tty_doc_map.get("shell_env", {}).get("detail", ""),
+                      (ovr_tty, tty_doc_map.get("shell_env")))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     finish()

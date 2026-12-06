@@ -92,19 +92,34 @@ McpServer::McpServer(RpcTransport &transport, McpServerConfig config, const Cata
 bool McpServer::supports_structured_content() const { return negotiated_version_ >= "2025-06-18"; }
 
 std::string McpServer::build_instructions() const {
-    return "Godot editor control via xo (catalog " + catalog_.version() + ").\n"
-           "Workflow: (1) call xo_search to find tools (summary-only), (2) call xo_search with action='describe_tool' "
-           "(up to 10 names at once) to inspect schemas before calling, (3) run read-only queries/screenshots in "
-           "xo_inspect and mutations/runs/tests/eval in xo_execute.\n"
-           "Paths: editor scene nodes start at '/' (scene root); running game nodes start at '/root/...'; project "
-           "files use 'res://...'.\n"
-           "Variant values: primitives and strings are literals, null clears a property, typed vectors/colors accept "
-           "arrays (or '#rrggbb' for Color), and general Godot expressions use { variant_expression: \"Vector3(0, 1, 5)\" }.\n"
-           "Batches: tools.xo_batch({ steps: [{ tool: 'xo_node_create', arguments: { ... }, label?: '...' }] }).\n"
-           "Images: call image(item.image_data) or image(result) on screenshots/previews instead of printing base64. "
-           "Errors use stable prefixes (validation:, denied:, not_ready:, no_instance:, timeout:, cancelled:, "
-           "outcome_unknown:, remote_error:, unsupported_headless:, no_game_session:). Call xo_search with "
-           "action='describe_namespace' for domain workflow rules.";
+    std::string out = "Godot MCP Code-Mode via xo (catalog_version: " + catalog_.version() + ").\n";
+    if (config_.policy.read_only) {
+        out += "Loop: 1) xo_search(action='search', summary-only) -> 2) xo_search(action='describe_tool', 1-10 names) "
+               "-> 3) xo_inspect (read-only JS). This server is read-only: xo_execute is not available.\n"
+               "Paths: editor root '/'; game '/root/...'; files 'res://...'.\n"
+               "Images: image(result); text()/console.log() redact handles.\n"
+               "Errors: validation:, denied:, not_ready:, no_instance:, timeout:, cancelled:, "
+               "unsupported_headless:, no_game_session:, remote_error:.\n"
+               "Instances: call tools.xo_list_instances({}) and pass app:'<name>' to xo_inspect if >1 editor runs; "
+               "describe_namespace lists namespace tools.";
+    } else {
+        out += "Loop: 1) xo_search(action='search', summary-only) -> 2) xo_search(action='describe_tool', 1-10 names) "
+               "-> 3) xo_inspect (read-only JS) or xo_execute (edits, saves, run/test, eval).\n"
+               "Paths: editor root '/'; game '/root/...'; files 'res://...'.\n"
+               "Values: JSON literals; null clears; vectors/colors accept arrays or '#rrggbb'; expressions use "
+               "{\"variant_expression\":\"Vector3(0, 1, 5)\"}.\n"
+               "Batches: tools.xo_batch({steps:[{tool:\"...\",arguments:{...},label?:\"...\" }],strict:true}); "
+               "save only if ok.\n"
+               "Images: image(result); text()/console.log() redact handles.\n"
+               "Errors: validation:, denied:, not_ready:, no_instance:, timeout:, cancelled:, outcome_unknown:, "
+               "unsupported_headless:, no_game_session:, remote_error:.\n"
+               "Rules: call tools.xo_list_instances({}) and pass app:'<name>' if >1 editor runs; describe_namespace "
+               "lists tools. Read before editing; check skipped_unsaved after xo_scene_reload({script}) on @export "
+               "edits; check scene ownership; inspect state before retrying timeout:/outcome_unknown: mutations.";
+    }
+    if (config_.policy.no_eval)
+        out += "\nPolicy: --no-eval is active (xo_eval, xo_game_eval, xo_debug_eval are disabled).";
+    return out;
 }
 
 json McpServer::handle_initialize(const json &params) {

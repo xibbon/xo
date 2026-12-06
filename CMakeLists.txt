@@ -49,6 +49,7 @@ add_library(xoproto STATIC
     libxo/config.cpp
     libxo/framing.cpp
     libxo/game_input.cpp
+    libxo/mcp_config.cpp
     libxo/paths.cpp
     libxo/registry.cpp
     libxo/skills.cpp
@@ -236,6 +237,7 @@ if(XO_BUILD_TESTS)
     add_executable(xo_unit_tests ${XO_UNIT_TESTS} extension/xo_server.cpp)
     target_include_directories(xo_unit_tests PRIVATE extension)
     target_include_directories(xo_unit_tests SYSTEM PRIVATE ${XO_THIRD_PARTY}/doctest)
+    target_compile_definitions(xo_unit_tests PRIVATE XO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(xo_unit_tests PRIVATE xo_codemode quickjs)
     if(MSVC)
         target_link_options(xo_unit_tests PRIVATE /STACK:8388608)

@@ -84,8 +84,18 @@ TEST_CASE("mcp server: initialize negotiation, tools/list annotations, and read-
     CHECK(init["result"]["serverInfo"]["name"] == "xo");
     const std::string instr = init["result"]["instructions"].get<std::string>();
     CHECK(!instr.empty());
+    CHECK(instr.size() < 1150);
+    CHECK(instr.find("catalog_version: " + Catalog::shared().version()) != std::string::npos);
+    CHECK(instr.find("xo_search(action='search'") != std::string::npos);
+    CHECK(instr.find("xo_execute (edits, saves, run/test, eval)") != std::string::npos);
+    CHECK(instr.find("#rrggbb") != std::string::npos);
     CHECK(instr.find("arguments:") != std::string::npos);
+    CHECK(instr.find("xo_scene_reload({script})") != std::string::npos);
+    CHECK(instr.find("skipped_unsaved") != std::string::npos);
+    CHECK(instr.find("validation:") != std::string::npos);
+    CHECK(instr.find("unsupported_headless:") != std::string::npos);
     CHECK(instr.find("outcome_unknown:") != std::string::npos);
+    CHECK(instr.find("domain workflow rules") == std::string::npos);
 
     auto list = server.handle_message({{"jsonrpc", "2.0"}, {"id", 2}, {"method", "tools/list"}});
     REQUIRE(list["result"]["tools"].size() == 3);
@@ -96,10 +106,24 @@ TEST_CASE("mcp server: initialize negotiation, tools/list annotations, and read-
     CHECK(list["result"]["tools"][2]["name"] == "xo_execute");
     CHECK(list["result"]["tools"][2]["annotations"]["readOnlyHint"] == false);
 
-    // --read-only omits xo_execute and rejects calls to it.
+    // --read-only omits xo_execute, rejects calls to it, and excludes mutating guidance from instructions.
     McpServerConfig ro_cfg;
     ro_cfg.policy.read_only = true;
+    ro_cfg.policy.no_eval = true;
     McpServer ro_server(transport, ro_cfg);
+    auto ro_init = ro_server.handle_message({{"jsonrpc", "2.0"},
+                                             {"id", 20},
+                                             {"method", "initialize"},
+                                             {"params", {{"protocolVersion", "2025-06-18"}}}});
+    const std::string ro_instr = ro_init["result"]["instructions"].get<std::string>();
+    CHECK(ro_instr.size() < 1350);
+    CHECK(ro_instr.find("This server is read-only: xo_execute is not available.") != std::string::npos);
+    CHECK(ro_instr.find("or xo_execute") == std::string::npos);
+    CHECK(ro_instr.find("xo_inspect/xo_execute") == std::string::npos);
+    CHECK(ro_instr.find("xo_batch") == std::string::npos);
+    CHECK(ro_instr.find("xo_scene_reload") == std::string::npos);
+    CHECK(ro_instr.find("Policy: --no-eval") != std::string::npos);
+
     auto ro_list = ro_server.handle_message({{"jsonrpc", "2.0"}, {"id", 3}, {"method", "tools/list"}});
     REQUIRE(ro_list["result"]["tools"].size() == 2);
 
