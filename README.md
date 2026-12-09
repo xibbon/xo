@@ -87,7 +87,10 @@ gated behind `xo_execute`.
 1. **Install the addon in your Godot project** (either unzip
    `addon-xo-<version>.zip` into the project root or run
    `xo addon install --path <project>`). The addon bundles `xo` for every
-   platform under `addons/xo/cli/`:
+   platform under `addons/xo/cli/` (on Linux and Windows, release packages ship
+   the CLI payloads under `addons/xo/bin/libruntime.<platform>.{so,dll}` and
+   the Godot extension automatically unpacks the host binary into
+   `addons/xo/cli/` when the project is opened):
    - macOS: `addons/xo/cli/macos-universal/xo`
    - Windows x64: `addons/xo/cli/windows-x86_64/xo.exe`
    - Windows ARM64: `addons/xo/cli/windows-arm64/xo.exe`

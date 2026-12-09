@@ -50,10 +50,51 @@ std::filesystem::path resolve_real_path(const std::filesystem::path &p);
 /// "windows-arm64"), or "" on an unknown architecture.
 const char *host_cli_platform();
 
+/// Relative path from an addon directory (addons/xo) to a platform's bundled xo
+/// executable, e.g. "cli/macos-universal/xo" or "cli/windows-x86_64/xo.exe".
+/// Empty for unknown platforms.
+std::filesystem::path bundled_cli_relative_path(const std::string &platform);
+
 /// Relative path from an addon directory (addons/xo) to this host's bundled xo
 /// executable, e.g. "cli/macos-universal/xo" or "cli/windows-x86_64/xo.exe".
 /// Empty on an unknown architecture.
 std::filesystem::path bundled_cli_relative_path();
+
+/// Relative path from an addon directory (addons/xo) to the obfuscated
+/// libruntime payload for a given platform (e.g. "bin/libruntime.linux-x86_64.so",
+/// "bin/libruntime.windows-x86_64.dll"). Empty for macOS (which ships directly
+/// under cli/macos-universal/xo) or unknown platforms.
+std::filesystem::path bundled_runtime_payload_relative_path(const std::string &platform);
+
+/// Relative path from an addon directory (addons/xo) to this host's obfuscated
+/// libruntime payload, or empty on macOS / unknown architectures.
+std::filesystem::path bundled_runtime_payload_relative_path();
+
+/// True when `decoded` exists and its bytes are the exact bitwise-NOT (~b) of
+/// `payload`.
+bool matches_inverted_file(const std::filesystem::path &payload, const std::filesystem::path &decoded);
+
+/// Reverses the bitwise-NOT obfuscation on `payload` and writes the decoded
+/// executable atomically to `dest` (creating parent directories and ensuring
+/// execute permissions on POSIX). No-op (aside from ensure_executable) when
+/// `dest` already matches `~payload`.
+bool unpack_inverted_file(const std::filesystem::path &payload, const std::filesystem::path &dest,
+                          std::string *error = nullptr);
+
+/// Ensures the given platform's bundled xo CLI exists at
+/// `addon_dir / bundled_cli_relative_path(platform)`. If an obfuscated payload
+/// exists at `addon_dir / bundled_runtime_payload_relative_path(platform)`,
+/// reverses the bitwise-NOT obfuscation into `cli/<platform>/xo[.exe]` (only
+/// rewriting when missing or out of date), creates `cli/.gdignore` if absent,
+/// and ensures execute permissions on POSIX. Falls back to an existing direct
+/// CLI binary (e.g. macOS or dev builds). Returns the CLI path when present.
+std::optional<std::filesystem::path> unpack_bundled_cli_for_platform(const std::filesystem::path &addon_dir,
+                                                                     const std::string &platform,
+                                                                     std::string *error = nullptr);
+
+/// Ensures this host platform's bundled xo CLI is unpacked and executable.
+std::optional<std::filesystem::path> ensure_bundled_cli_unpacked(const std::filesystem::path &addon_dir,
+                                                                 std::string *error = nullptr);
 
 /// Returns addon_dir / bundled_cli_relative_path() when that file exists.
 std::optional<std::filesystem::path> find_bundled_cli(const std::filesystem::path &addon_dir);

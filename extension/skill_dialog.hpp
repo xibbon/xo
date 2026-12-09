@@ -12,12 +12,13 @@
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/confirmation_dialog.hpp>
 #include <godot_cpp/classes/file_dialog.hpp>
-#include <godot_cpp/classes/grid_container.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/line_edit.hpp>
 #include <godot_cpp/classes/menu_button.hpp>
 #include <godot_cpp/classes/option_button.hpp>
+#include <godot_cpp/classes/panel_container.hpp>
 #include <godot_cpp/classes/scroll_container.hpp>
+#include <godot_cpp/classes/style_box_flat.hpp>
 #include <godot_cpp/classes/text_edit.hpp>
 #include <godot_cpp/classes/texture_rect.hpp>
 #include <godot_cpp/classes/v_box_container.hpp>
@@ -44,6 +45,7 @@ protected:
 
 private:
     void populate_for_selection();
+    void refit_root();
     void on_client_selected(int index);
     void on_copy_cli();
     void on_copy_snippet();
@@ -52,6 +54,7 @@ private:
 
     skills::Context ctx_;
     skills::Scope scope_ = skills::Scope::Project;
+    godot::VBoxContainer *root_ = nullptr;
     godot::OptionButton *client_ = nullptr;
     godot::Label *path_label_ = nullptr;
     godot::VBoxContainer *cli_box_ = nullptr;
@@ -95,7 +98,9 @@ private:
     struct Row {
         const skills::Agent *agent = nullptr;
         godot::TextureRect *icon = nullptr;
-        godot::Label *name_badge = nullptr;
+        godot::Label *name_label = nullptr;
+        godot::PanelContainer *badge_panel = nullptr;
+        godot::Label *badge_label = nullptr;
         godot::Label *status = nullptr;
         godot::Button *action = nullptr;
         godot::MenuButton *menu = nullptr;
@@ -108,6 +113,7 @@ private:
     skills::Scope scope() const;
     skills::Interface new_install_interface() const;
     void size_and_popup();
+    void refit_root();
     void refresh();
     void populate_row_menu(int index);
     void on_scope_selected(int index);
@@ -128,19 +134,29 @@ private:
     void perform_register_mcp(int row);
     void perform_remove_mcp(int row);
     void perform_remove(int row);
+    void show_message(const std::string &message, bool is_error = false);
     void show_error(const std::string &message);
 
+    godot::VBoxContainer *root_ = nullptr;
     godot::OptionButton *scope_ = nullptr;
     godot::OptionButton *interface_ = nullptr;
     godot::Button *help_toggle_ = nullptr;
+    godot::PanelContainer *help_panel_ = nullptr;
     godot::Label *help_text_ = nullptr;
     godot::Label *xo_label_ = nullptr;
+    godot::PanelContainer *message_panel_ = nullptr;
+    godot::TextureRect *message_icon_ = nullptr;
     godot::Label *message_ = nullptr;
     godot::ScrollContainer *scroll_ = nullptr;
-    godot::GridContainer *grid_ = nullptr;
+    godot::VBoxContainer *rows_box_ = nullptr;
     godot::ConfirmationDialog *confirm_ = nullptr;
     godot::FileDialog *xo_picker_ = nullptr;
     XoMcpSetupDialog *mcp_setup_ = nullptr;
+    godot::Ref<godot::StyleBoxFlat> badge_mcp_style_;
+    godot::Ref<godot::StyleBoxFlat> badge_cli_style_;
+    godot::Ref<godot::StyleBoxFlat> badge_unknown_style_;
+    godot::Ref<godot::StyleBoxFlat> msg_info_style_;
+    godot::Ref<godot::StyleBoxFlat> msg_error_style_;
     std::vector<Row> rows_;
     bool help_expanded_ = false;
     /// Pending confirmation dialog state.

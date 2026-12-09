@@ -48,12 +48,16 @@ String editor_setting(const char *name, const String &fallback) {
 } // namespace
 
 void XoEditorPlugin::_enter_tree() {
-    // Asset Library and Windows zip extractors can strip Unix execute bits from
-    // the bundled xo CLI. Restore +x for this host platform on editor startup.
+    // Release packages ship Linux/Windows CLI executables obfuscated in
+    // addons/xo/bin/libruntime.<platform>.{so,dll}. Reverse and install this
+    // host's CLI into addons/xo/cli/<platform>/xo[.exe], and restore +x if zip
+    // extraction stripped Unix execute bits.
     const std::filesystem::path addon_dir =
         u8path(to_std(ProjectSettings::get_singleton()->globalize_path("res://addons/xo")));
-    if (auto cli = find_bundled_cli(addon_dir))
-        ensure_executable(*cli);
+    std::string unpack_error;
+    ensure_bundled_cli_unpacked(addon_dir, &unpack_error);
+    if (!unpack_error.empty())
+        UtilityFunctions::push_warning(to_godot("xo: failed to unpack bundled CLI: " + unpack_error));
     start();
     set_process(true);
     add_tool_menu_item(kSkillMenuItem, callable_mp(this, &XoEditorPlugin::show_skill_dialog));

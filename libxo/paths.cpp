@@ -1,5 +1,7 @@
 #include "paths.hpp"
 
+#include <array>
+#include <atomic>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -258,16 +260,198 @@ const char *host_cli_platform() {
 #endif
 }
 
-fs::path bundled_cli_relative_path() {
-    const char *platform = host_cli_platform();
-    if (!platform[0])
+fs::path bundled_cli_relative_path(const std::string &platform) {
+    if (platform.empty())
         return {};
+    if (platform.rfind("windows-", 0) == 0)
+        return fs::path("cli") / platform / "xo.exe";
+    if (platform.rfind("linux-", 0) == 0 || platform.rfind("macos-", 0) == 0)
+        return fs::path("cli") / platform / "xo";
+    return {};
+}
+
+fs::path bundled_cli_relative_path() { return bundled_cli_relative_path(host_cli_platform()); }
+
+fs::path bundled_runtime_payload_relative_path(const std::string &platform) {
+    if (platform.rfind("linux-", 0) == 0)
+        return fs::path("bin") / ("libruntime." + platform + ".so");
+    if (platform.rfind("windows-", 0) == 0)
+        return fs::path("bin") / ("libruntime." + platform + ".dll");
+    return {};
+}
+
+fs::path bundled_runtime_payload_relative_path() {
+    return bundled_runtime_payload_relative_path(host_cli_platform());
+}
+
+bool matches_inverted_file(const fs::path &payload, const fs::path &decoded) {
+    std::error_code ec;
+    if (!fs::is_regular_file(payload, ec) || ec)
+        return false;
+    if (!fs::is_regular_file(decoded, ec) || ec)
+        return false;
+    const auto payload_size = fs::file_size(payload, ec);
+    if (ec)
+        return false;
+    const auto decoded_size = fs::file_size(decoded, ec);
+    if (ec || payload_size != decoded_size)
+        return false;
+
+    std::ifstream in_payload(payload, std::ios::binary);
+    std::ifstream in_decoded(decoded, std::ios::binary);
+    if (!in_payload || !in_decoded)
+        return false;
+
+    std::array<char, 65536> buf_p{};
+    std::array<char, 65536> buf_d{};
+    while (true) {
+        in_payload.read(buf_p.data(), static_cast<std::streamsize>(buf_p.size()));
+        in_decoded.read(buf_d.data(), static_cast<std::streamsize>(buf_d.size()));
+        const std::streamsize np = in_payload.gcount();
+        const std::streamsize nd = in_decoded.gcount();
+        if (np != nd)
+            return false;
+        if (np == 0)
+            break;
+        for (std::streamsize i = 0; i < np; ++i) {
+            const auto expected = static_cast<unsigned char>(~static_cast<unsigned char>(buf_p[static_cast<size_t>(i)]));
+            const auto actual = static_cast<unsigned char>(buf_d[static_cast<size_t>(i)]);
+            if (expected != actual)
+                return false;
+        }
+    }
+    return !in_payload.bad() && !in_decoded.bad();
+}
+
+bool unpack_inverted_file(const fs::path &payload, const fs::path &dest, std::string *error) {
+    std::error_code ec;
+    if (!fs::is_regular_file(payload, ec) || ec) {
+        if (error)
+            *error = "payload not found: " + path_string(payload);
+        return false;
+    }
+    if (matches_inverted_file(payload, dest)) {
+        ensure_executable(dest);
+        return true;
+    }
+
+    const fs::path parent = dest.parent_path();
+    if (!parent.empty()) {
+        fs::create_directories(parent, ec);
+        if (ec) {
+            if (error)
+                *error = "cannot create directory " + path_string(parent) + ": " + ec.message();
+            return false;
+        }
+    }
+
+    static std::atomic<unsigned> temp_seq{0};
 #ifdef _WIN32
-    const char *exe = "xo.exe";
+    const unsigned long pid = static_cast<unsigned long>(GetCurrentProcessId());
 #else
-    const char *exe = "xo";
+    const unsigned long pid = static_cast<unsigned long>(::getpid());
 #endif
-    return fs::path("cli") / platform / exe;
+    fs::path temp = dest;
+    temp += ".xo-tmp." + std::to_string(pid) + "." + std::to_string(temp_seq.fetch_add(1));
+
+    {
+        std::ifstream in(payload, std::ios::binary);
+        if (!in) {
+            if (error)
+                *error = "cannot read " + path_string(payload);
+            return false;
+        }
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            if (error)
+                *error = "cannot create " + path_string(temp);
+            return false;
+        }
+        std::array<char, 65536> buf{};
+        while (in) {
+            in.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+            const std::streamsize n = in.gcount();
+            if (n <= 0)
+                break;
+            for (std::streamsize i = 0; i < n; ++i)
+                buf[static_cast<size_t>(i)] =
+                    static_cast<char>(~static_cast<unsigned char>(buf[static_cast<size_t>(i)]));
+            out.write(buf.data(), n);
+            if (!out)
+                break;
+        }
+        out.flush();
+        if (in.bad() || !out.good()) {
+            out.close();
+            std::error_code ignored;
+            fs::remove(temp, ignored);
+            if (error)
+                *error = "failed writing " + path_string(dest);
+            return false;
+        }
+    }
+
+    ensure_executable(temp);
+    fs::rename(temp, dest, ec);
+#ifdef _WIN32
+    if (ec) {
+        if (MoveFileExW(temp.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING))
+            ec.clear();
+    }
+#endif
+    if (ec) {
+        std::error_code ignored;
+        fs::remove(temp, ignored);
+        // Another editor process opening the same project may have unpacked the
+        // identical binary concurrently.
+        if (matches_inverted_file(payload, dest)) {
+            ensure_executable(dest);
+            return true;
+        }
+        if (error)
+            *error = "cannot install " + path_string(dest) + ": " + ec.message();
+        return false;
+    }
+
+    ensure_executable(dest);
+    return true;
+}
+
+std::optional<fs::path> unpack_bundled_cli_for_platform(const fs::path &addon_dir, const std::string &platform,
+                                                        std::string *error) {
+    const fs::path rel_cli = bundled_cli_relative_path(platform);
+    if (rel_cli.empty())
+        return std::nullopt;
+    const fs::path dest = addon_dir / rel_cli;
+    const fs::path rel_payload = bundled_runtime_payload_relative_path(platform);
+    std::error_code ec;
+    if (!rel_payload.empty()) {
+        const fs::path payload = addon_dir / rel_payload;
+        if (fs::is_regular_file(payload, ec) && !ec) {
+            const fs::path cli_dir = addon_dir / "cli";
+            fs::create_directories(cli_dir, ec);
+            const fs::path gdignore = cli_dir / ".gdignore";
+            if (!fs::exists(gdignore, ec)) {
+                std::ofstream touch(gdignore, std::ios::binary);
+            }
+            if (unpack_inverted_file(payload, dest, error))
+                return dest;
+            if (fs::is_regular_file(dest, ec) && !ec) {
+                ensure_executable(dest);
+                return dest;
+            }
+            return std::nullopt;
+        }
+    }
+    if (fs::is_regular_file(dest, ec) && !ec) {
+        ensure_executable(dest);
+        return dest;
+    }
+    return std::nullopt;
+}
+
+std::optional<fs::path> ensure_bundled_cli_unpacked(const fs::path &addon_dir, std::string *error) {
+    return unpack_bundled_cli_for_platform(addon_dir, host_cli_platform(), error);
 }
 
 std::optional<fs::path> find_bundled_cli(const fs::path &addon_dir) {

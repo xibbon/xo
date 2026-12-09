@@ -510,6 +510,99 @@ TEST_CASE("bundled host path helpers and ensure_executable") {
 #endif
 }
 
+TEST_CASE("bundled runtime payload path helpers and bitwise-NOT unpacking") {
+    CHECK(bundled_cli_relative_path("macos-universal") == fs::path("cli") / "macos-universal" / "xo");
+    CHECK(bundled_cli_relative_path("linux-x86_64") == fs::path("cli") / "linux-x86_64" / "xo");
+    CHECK(bundled_cli_relative_path("linux-arm64") == fs::path("cli") / "linux-arm64" / "xo");
+    CHECK(bundled_cli_relative_path("windows-x86_64") == fs::path("cli") / "windows-x86_64" / "xo.exe");
+    CHECK(bundled_cli_relative_path("windows-arm64") == fs::path("cli") / "windows-arm64" / "xo.exe");
+    CHECK(bundled_cli_relative_path("").empty());
+    CHECK(bundled_cli_relative_path("freebsd-x86_64").empty());
+
+    CHECK(bundled_runtime_payload_relative_path("linux-x86_64") == fs::path("bin") / "libruntime.linux-x86_64.so");
+    CHECK(bundled_runtime_payload_relative_path("linux-arm64") == fs::path("bin") / "libruntime.linux-arm64.so");
+    CHECK(bundled_runtime_payload_relative_path("windows-x86_64") == fs::path("bin") / "libruntime.windows-x86_64.dll");
+    CHECK(bundled_runtime_payload_relative_path("windows-arm64") == fs::path("bin") / "libruntime.windows-arm64.dll");
+    CHECK(bundled_runtime_payload_relative_path("macos-universal").empty());
+    CHECK(bundled_runtime_payload_relative_path("").empty());
+
+    auto invert_bytes = [](const std::string &in) {
+        std::string out = in;
+        for (char &c : out)
+            c = static_cast<char>(~static_cast<unsigned char>(c));
+        return out;
+    };
+
+    TempDir tmp;
+    const fs::path addon = tmp.path / "addons" / "xo";
+
+    // Build a multi-chunk payload (> 64 KiB) containing all 256 byte values.
+    std::string original;
+    original.resize(150000);
+    for (size_t i = 0; i < original.size(); ++i)
+        original[i] = static_cast<char>(i & 0xFFu);
+    const std::string obf_linux = invert_bytes(original);
+    const std::string orig_win = "MZ\x90\x00windows-binary-v1";
+    const std::string obf_win = invert_bytes(orig_win);
+
+    write(addon / "bin" / "libruntime.linux-x86_64.so", obf_linux);
+    write(addon / "bin" / "libruntime.windows-x86_64.dll", obf_win);
+
+    // Unpacking linux-x86_64 creates cli/.gdignore and cli/linux-x86_64/xo,
+    // keeps bin/libruntime.* intact, and does NOT unpack windows-x86_64.
+    std::string err;
+    auto linux_cli = unpack_bundled_cli_for_platform(addon, "linux-x86_64", &err);
+    REQUIRE(linux_cli.has_value());
+    CHECK(err.empty());
+    CHECK(*linux_cli == addon / "cli" / "linux-x86_64" / "xo");
+    CHECK(fs::is_regular_file(addon / "cli" / ".gdignore"));
+    CHECK(fs::is_regular_file(addon / "bin" / "libruntime.linux-x86_64.so"));
+    CHECK(!fs::exists(addon / "cli" / "windows-x86_64" / "xo.exe"));
+    CHECK(read(*linux_cli) == original);
+    CHECK(matches_inverted_file(addon / "bin" / "libruntime.linux-x86_64.so", *linux_cli));
+    CHECK(is_executable(*linux_cli));
+
+    // Re-running when already up to date is a no-op and succeeds.
+    auto linux_cli_again = unpack_bundled_cli_for_platform(addon, "linux-x86_64", &err);
+    REQUIRE(linux_cli_again.has_value());
+    CHECK(err.empty());
+    CHECK(read(*linux_cli_again) == original);
+
+    // Updating the payload (same size with one flipped byte, then different size)
+    // causes re-unpacking to overwrite cli/linux-x86_64/xo.
+    std::string updated_same_size = original;
+    updated_same_size[70000] = static_cast<char>(updated_same_size[70000] ^ 0x55);
+    write(addon / "bin" / "libruntime.linux-x86_64.so", invert_bytes(updated_same_size));
+    CHECK(!matches_inverted_file(addon / "bin" / "libruntime.linux-x86_64.so", *linux_cli));
+    auto linux_updated = unpack_bundled_cli_for_platform(addon, "linux-x86_64", &err);
+    REQUIRE(linux_updated.has_value());
+    CHECK(err.empty());
+    CHECK(read(*linux_updated) == updated_same_size);
+
+    const std::string updated_smaller = "#!/bin/sh\necho v2\n";
+    write(addon / "bin" / "libruntime.linux-x86_64.so", invert_bytes(updated_smaller));
+    auto linux_smaller = unpack_bundled_cli_for_platform(addon, "linux-x86_64", &err);
+    REQUIRE(linux_smaller.has_value());
+    CHECK(err.empty());
+    CHECK(read(*linux_smaller) == updated_smaller);
+
+    // Unpacking windows-x86_64 reverses libruntime.windows-x86_64.dll into cli/windows-x86_64/xo.exe.
+    auto win_cli = unpack_bundled_cli_for_platform(addon, "windows-x86_64", &err);
+    REQUIRE(win_cli.has_value());
+    CHECK(err.empty());
+    CHECK(*win_cli == addon / "cli" / "windows-x86_64" / "xo.exe");
+    CHECK(read(*win_cli) == orig_win);
+    CHECK(matches_inverted_file(addon / "bin" / "libruntime.windows-x86_64.dll", *win_cli));
+
+    // macOS has no libruntime payload; it uses cli/macos-universal/xo directly.
+    CHECK(!unpack_bundled_cli_for_platform(addon, "macos-universal", &err).has_value());
+    write(addon / "cli" / "macos-universal" / "xo", "#!/bin/sh\n");
+    auto mac_cli = unpack_bundled_cli_for_platform(addon, "macos-universal", &err);
+    REQUIRE(mac_cli.has_value());
+    CHECK(*mac_cli == addon / "cli" / "macos-universal" / "xo");
+    CHECK(is_executable(*mac_cli));
+}
+
 TEST_CASE("interface cli vs mcp renders conditional sections and prunes cli-only references") {
     const std::string md = "Shared.\n"
                            "<!--xo-cli-only-->\n"

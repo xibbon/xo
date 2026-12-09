@@ -7,10 +7,13 @@
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/editor_interface.hpp>
 #include <godot_cpp/classes/editor_settings.hpp>
+#include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/h_box_container.hpp>
 #include <godot_cpp/classes/h_separator.hpp>
+#include <godot_cpp/classes/panel_container.hpp>
 #include <godot_cpp/classes/popup_menu.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
+#include <godot_cpp/classes/style_box_flat.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/classes/v_box_container.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
@@ -76,6 +79,52 @@ Ref<Texture2D> editor_icon(const char *name) {
     return Ref<Texture2D>();
 }
 
+Color editor_color(const char *name, const Color &fallback) {
+    Control *base = EditorInterface::get_singleton()->get_base_control();
+    if (base && base->has_theme_color(name, "Editor"))
+        return base->get_theme_color(name, "Editor");
+    return fallback;
+}
+
+Ref<Font> editor_font(const char *name) {
+    Control *base = EditorInterface::get_singleton()->get_base_control();
+    if (base && base->has_theme_font(name, "EditorFonts"))
+        return base->get_theme_font(name, "EditorFonts");
+    return Ref<Font>();
+}
+
+int editor_font_size() {
+    Control *base = EditorInterface::get_singleton()->get_base_control();
+    if (base && base->has_theme_font_size("main_size", "EditorFonts"))
+        return base->get_theme_font_size("main_size", "EditorFonts");
+    if (base)
+        return base->get_theme_default_font_size();
+    return 14;
+}
+
+Color muted_text_color() {
+    Color c = editor_color("font_color", Color(0.85f, 0.85f, 0.85f, 1.0f));
+    c.a *= 0.72f;
+    return c;
+}
+
+Ref<StyleBoxFlat> make_flat_box(const Color &bg, int radius, float pad_h, float pad_v, int border_w = 0,
+                                const Color &border_color = Color(0, 0, 0, 0)) {
+    Ref<StyleBoxFlat> sb;
+    sb.instantiate();
+    sb->set_bg_color(bg);
+    sb->set_corner_radius_all(radius);
+    sb->set_content_margin(SIDE_LEFT, pad_h);
+    sb->set_content_margin(SIDE_RIGHT, pad_h);
+    sb->set_content_margin(SIDE_TOP, pad_v);
+    sb->set_content_margin(SIDE_BOTTOM, pad_v);
+    if (border_w > 0) {
+        sb->set_border_width_all(border_w);
+        sb->set_border_color(border_color);
+    }
+    return sb;
+}
+
 void apply_icon(TextureRect *rect, const char *icon_name, const Color &modulate) {
     if (!rect)
         return;
@@ -86,8 +135,85 @@ void apply_icon(TextureRect *rect, const char *icon_name, const Color &modulate)
     rect->set_modulate(modulate);
 }
 
-std::string interface_badge(skills::Interface iface) {
-    return iface == skills::Interface::Mcp ? " [MCP]" : " [CLI]";
+void configure_icon_rect(TextureRect *rect, float size_px) {
+    rect->set_expand_mode(TextureRect::EXPAND_IGNORE_SIZE);
+    rect->set_stretch_mode(TextureRect::STRETCH_KEEP_ASPECT_CENTERED);
+    rect->set_custom_minimum_size(Vector2(size_px, size_px));
+    rect->set_h_size_flags(Control::SIZE_SHRINK_CENTER);
+    rect->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+}
+
+void configure_wrapped_label(Label *label, float min_w) {
+    label->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+    // Non-zero minimum width prevents Godot from wrapping 1 char per line and
+    // inflating the parent AcceptDialog height before first layout.
+    label->set_custom_minimum_size(Vector2(min_w, 0));
+}
+
+void clamp_and_popup_dialog(AcceptDialog *dlg, Vector2i target, Vector2i min_sz, float fallback_ratio) {
+    Vector2i max_size(0, 0);
+
+    // Clamp the dialog well inside the current screen's usable rect (which
+    // excludes the Windows taskbar / macOS Dock and menu bar) and the parent
+    // editor window so the titlebar and bottom buttons stay visible even
+    // when Godot runs fullscreen or at high DPI.
+    if (DisplayServer *ds = DisplayServer::get_singleton()) {
+        const int32_t screen = ds->window_get_current_screen(DisplayServer::MAIN_WINDOW_ID);
+        const Rect2i usable = ds->screen_get_usable_rect(screen);
+        if (usable.size.x > 0 && usable.size.y > 0) {
+            max_size = Vector2i(std::max(320, static_cast<int>(usable.size.x * 0.85f)),
+                                std::max(280, static_cast<int>(usable.size.y * 0.80f)));
+        }
+    }
+    if (Control *base = EditorInterface::get_singleton()->get_base_control()) {
+        if (Window *parent_win = base->get_window()) {
+            const Vector2i psize = parent_win->get_size();
+            if (psize.x > 0 && psize.y > 0) {
+                const Vector2i parent_max(std::max(320, static_cast<int>(psize.x * 0.90f)),
+                                          std::max(280, static_cast<int>(psize.y * 0.84f)));
+                if (max_size.x == 0 || max_size.y == 0) {
+                    max_size = parent_max;
+                } else {
+                    max_size.x = std::min(max_size.x, parent_max.x);
+                    max_size.y = std::min(max_size.y, parent_max.y);
+                }
+            }
+        }
+    }
+
+    if (max_size.x > 0 && max_size.y > 0) {
+        target.x = std::min(target.x, max_size.x);
+        target.y = std::min(target.y, max_size.y);
+        const Vector2i clamped_min(std::min(min_sz.x, max_size.x), std::min(min_sz.y, max_size.y));
+        dlg->set_min_size(clamped_min);
+        dlg->set_max_size(max_size);
+    }
+    dlg->popup_centered_clamped(target, fallback_ratio);
+}
+
+// Re-fits an AcceptDialog's root container into the content area above the OK
+// button bar. Godot does not shrink a child Control back down when wrapped
+// labels unwrap after the window widens, so running this deferred after layout
+// keeps content strictly above the bottom button bar at every window size.
+void refit_accept_dialog_root(AcceptDialog *dlg, Control *root) {
+    if (!dlg || !root)
+        return;
+    const Vector2 dlg_sz = dlg->get_size();
+    if (dlg_sz.x <= 0.0f || dlg_sz.y <= 0.0f)
+        return;
+    const Vector2 pos = root->get_position();
+    float bottom_limit = dlg_sz.y - pos.y;
+    if (Button *ok = dlg->get_ok_button()) {
+        if (Control *btn_bar = Object::cast_to<Control>(ok->get_parent())) {
+            const float bar_top = btn_bar->get_position().y;
+            if (bar_top > pos.y)
+                bottom_limit = bar_top - std::max(4.0f, pos.y * 0.5f);
+        }
+    }
+    const float avail_w = std::max(0.0f, dlg_sz.x - pos.x * 2.0f);
+    const float avail_h = std::max(0.0f, bottom_limit - pos.y);
+    root->set_size(Vector2(avail_w, avail_h));
 }
 
 } // namespace
@@ -101,20 +227,28 @@ XoMcpSetupDialog::XoMcpSetupDialog() {
     set_flag(Window::FLAG_RESIZE_DISABLED, false);
     set_wrap_controls(false);
     const float scale = EditorInterface::get_singleton()->get_editor_scale();
+    const int base_fs = editor_font_size();
+    const int small_fs = std::max(10, static_cast<int>(base_fs * 0.90f));
+    const Color muted = muted_text_color();
+    const Ref<Font> mono_font = editor_font("source");
 
-    auto *root = memnew(VBoxContainer);
-    root->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-    root->set_v_size_flags(Control::SIZE_EXPAND_FILL);
-    root->set_custom_minimum_size(Vector2(500, 320) * scale);
-    add_child(root);
+    root_ = memnew(VBoxContainer);
+    root_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    root_->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    root_->set_custom_minimum_size(Vector2(440, 0) * scale);
+    root_->add_theme_constant_override("separation", static_cast<int>(8 * scale));
+    add_child(root_);
 
     auto *client_row = memnew(HBoxContainer);
-    root->add_child(client_row);
+    client_row->add_theme_constant_override("separation", static_cast<int>(8 * scale));
+    root_->add_child(client_row);
     auto *client_lbl = memnew(Label);
     client_lbl->set_text("Client:");
+    client_lbl->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     client_row->add_child(client_lbl);
 
     client_ = memnew(OptionButton);
+    client_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     int idx = 0;
     for (const auto &ag : skills::agents())
         client_->add_item(to_godot(ag.name), idx++);
@@ -123,38 +257,47 @@ XoMcpSetupDialog::XoMcpSetupDialog() {
     client_row->add_child(client_);
 
     path_label_ = memnew(Label);
-    path_label_->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-    root->add_child(path_label_);
+    configure_wrapped_label(path_label_, 360.0f * scale);
+    path_label_->add_theme_color_override("font_color", muted);
+    path_label_->add_theme_font_size_override("font_size", small_fs);
+    root_->add_child(path_label_);
 
     cli_box_ = memnew(VBoxContainer);
-    root->add_child(cli_box_);
+    cli_box_->add_theme_constant_override("separation", static_cast<int>(4 * scale));
+    root_->add_child(cli_box_);
     auto *cli_hdr = memnew(Label);
     cli_hdr->set_text("Run this command in Terminal:");
     cli_box_->add_child(cli_hdr);
 
     auto *cli_row = memnew(HBoxContainer);
+    cli_row->add_theme_constant_override("separation", static_cast<int>(6 * scale));
     cli_box_->add_child(cli_row);
     cli_edit_ = memnew(LineEdit);
     cli_edit_->set_editable(false);
     cli_edit_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    if (mono_font.is_valid())
+        cli_edit_->add_theme_font_override("font", mono_font);
     cli_row->add_child(cli_edit_);
 
     copy_cli_ = memnew(Button);
     copy_cli_->set_text("Copy");
     copy_cli_->set_custom_minimum_size(Vector2(72, 0) * scale);
+    copy_cli_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     copy_cli_->connect("pressed", callable_mp(this, &XoMcpSetupDialog::on_copy_cli));
     cli_row->add_child(copy_cli_);
 
     auto *snip_hdr_row = memnew(HBoxContainer);
-    root->add_child(snip_hdr_row);
+    snip_hdr_row->add_theme_constant_override("separation", static_cast<int>(6 * scale));
+    root_->add_child(snip_hdr_row);
     snippet_header_ = memnew(Label);
-    snippet_header_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-    snippet_header_->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+    configure_wrapped_label(snippet_header_, 240.0f * scale);
+    snippet_header_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     snip_hdr_row->add_child(snippet_header_);
 
     copy_snippet_ = memnew(Button);
     copy_snippet_->set_text("Copy");
     copy_snippet_->set_custom_minimum_size(Vector2(72, 0) * scale);
+    copy_snippet_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     copy_snippet_->connect("pressed", callable_mp(this, &XoMcpSetupDialog::on_copy_snippet));
     snip_hdr_row->add_child(copy_snippet_);
 
@@ -162,16 +305,23 @@ XoMcpSetupDialog::XoMcpSetupDialog() {
     snippet_edit_->set_editable(false);
     snippet_edit_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
     snippet_edit_->set_v_size_flags(Control::SIZE_EXPAND_FILL);
-    snippet_edit_->set_custom_minimum_size(Vector2(0, 140) * scale);
-    root->add_child(snippet_edit_);
+    snippet_edit_->set_custom_minimum_size(Vector2(0, 100) * scale);
+    if (mono_font.is_valid())
+        snippet_edit_->add_theme_font_override("font", mono_font);
+    root_->add_child(snippet_edit_);
 
     notes_label_ = memnew(Label);
-    notes_label_->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-    root->add_child(notes_label_);
+    configure_wrapped_label(notes_label_, 380.0f * scale);
+    notes_label_->add_theme_color_override("font_color", muted);
+    notes_label_->add_theme_font_size_override("font_size", small_fs);
+    root_->add_child(notes_label_);
 
     connect("confirmed", callable_mp(this, &XoMcpSetupDialog::on_dialog_closed));
     connect("canceled", callable_mp(this, &XoMcpSetupDialog::on_dialog_closed));
+    connect("size_changed", callable_mp(this, &XoMcpSetupDialog::refit_root));
 }
+
+void XoMcpSetupDialog::refit_root() { refit_accept_dialog_root(this, root_); }
 
 void XoMcpSetupDialog::open_for(const skills::Context &ctx, const skills::Agent *agent, skills::Scope scope) {
     ctx_ = ctx;
@@ -191,7 +341,9 @@ void XoMcpSetupDialog::open_for(const skills::Context &ctx, const skills::Agent 
     populate_for_selection();
 
     const float scale = EditorInterface::get_singleton()->get_editor_scale();
-    popup_centered_clamped(Vector2i(static_cast<int>(580 * scale), static_cast<int>(420 * scale)), 0.78f);
+    clamp_and_popup_dialog(this, Vector2i(static_cast<int>(640 * scale), static_cast<int>(480 * scale)),
+                           Vector2i(static_cast<int>(480 * scale), static_cast<int>(360 * scale)), 0.78f);
+    callable_mp(this, &XoMcpSetupDialog::refit_root).call_deferred();
 }
 
 void XoMcpSetupDialog::populate_for_selection() {
@@ -212,6 +364,7 @@ void XoMcpSetupDialog::populate_for_selection() {
         snippet_edit_->set_visible(false);
         snippet_edit_->set_text("");
         notes_label_->set_text("");
+        notes_label_->set_visible(false);
         return;
     }
 
@@ -239,9 +392,13 @@ void XoMcpSetupDialog::populate_for_selection() {
         notes += "This entry uses a machine-local absolute path; avoid committing it to a shared repository.\n";
     notes += "Automatic MCP registration targets agents running on the same OS as the Godot editor.";
     notes_label_->set_text(to_godot(notes));
+    notes_label_->set_visible(true);
 }
 
-void XoMcpSetupDialog::on_client_selected(int) { populate_for_selection(); }
+void XoMcpSetupDialog::on_client_selected(int) {
+    populate_for_selection();
+    callable_mp(this, &XoMcpSetupDialog::refit_root).call_deferred();
+}
 
 void XoMcpSetupDialog::acknowledge_if_unprobeable() {
     const auto &all = skills::agents();
@@ -284,25 +441,58 @@ XoSkillDialog::XoSkillDialog() {
     set_flag(Window::FLAG_RESIZE_DISABLED, false);
     set_wrap_controls(false);
     const float scale = EditorInterface::get_singleton()->get_editor_scale();
+    const int base_fs = editor_font_size();
+    const int small_fs = std::max(10, static_cast<int>(base_fs * 0.90f));
+    const int badge_fs = std::max(9, static_cast<int>(base_fs * 0.78f));
+    const Color font_col = editor_color("font_color", Color(0.88f, 0.88f, 0.88f, 1.0f));
+    const Color muted_col = muted_text_color();
+    const Color accent_col = editor_color("accent_color", Color(0.44f, 0.73f, 0.98f, 1.0f));
+    const Color success_col = editor_color("success_color", Color(0.45f, 0.85f, 0.45f, 1.0f));
+    const Color warning_col = editor_color("warning_color", Color(1.0f, 0.75f, 0.30f, 1.0f));
+    const Color error_col = editor_color("error_color", Color(1.0f, 0.45f, 0.45f, 1.0f));
+    const Color dark1 = editor_color("dark_color_1", Color(0.14f, 0.16f, 0.19f, 1.0f));
+    const Color dark2 = editor_color("dark_color_2", Color(0.11f, 0.13f, 0.16f, 1.0f));
+    const Color dark3 = editor_color("dark_color_3", Color(0.08f, 0.10f, 0.12f, 1.0f));
+    const Ref<Font> bold_font = editor_font("bold");
+    const int radius_sm = static_cast<int>(4 * scale);
+    const int radius_md = static_cast<int>(6 * scale);
+    const int border_px = std::max(1, static_cast<int>(scale));
 
-    auto *root = memnew(VBoxContainer);
-    root->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-    root->set_v_size_flags(Control::SIZE_EXPAND_FILL);
-    root->set_custom_minimum_size(Vector2(580, 0) * scale);
-    add_child(root);
+    badge_mcp_style_ = make_flat_box(Color(accent_col.r, accent_col.g, accent_col.b, 0.18f), radius_sm, 6.0f * scale,
+                                     1.0f * scale, border_px, Color(accent_col.r, accent_col.g, accent_col.b, 0.45f));
+    badge_cli_style_ = make_flat_box(Color(font_col.r, font_col.g, font_col.b, 0.12f), radius_sm, 6.0f * scale,
+                                     1.0f * scale, border_px, Color(font_col.r, font_col.g, font_col.b, 0.25f));
+    badge_unknown_style_ = make_flat_box(Color(warning_col.r, warning_col.g, warning_col.b, 0.18f), radius_sm,
+                                         6.0f * scale, 1.0f * scale, border_px,
+                                         Color(warning_col.r, warning_col.g, warning_col.b, 0.45f));
+    msg_info_style_ = make_flat_box(Color(success_col.r, success_col.g, success_col.b, 0.12f), radius_md,
+                                    10.0f * scale, 7.0f * scale, border_px,
+                                    Color(success_col.r, success_col.g, success_col.b, 0.35f));
+    msg_error_style_ = make_flat_box(Color(error_col.r, error_col.g, error_col.b, 0.14f), radius_md, 10.0f * scale,
+                                     7.0f * scale, border_px, Color(error_col.r, error_col.g, error_col.b, 0.45f));
+
+    root_ = memnew(VBoxContainer);
+    root_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    root_->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    root_->set_custom_minimum_size(Vector2(480, 0) * scale);
+    root_->add_theme_constant_override("separation", static_cast<int>(8 * scale));
+    add_child(root_);
 
     auto *intro = memnew(Label);
     intro->set_text("Let coding agents build games in Godot. Install the godot-xo skill for each agent you use.");
-    intro->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-    root->add_child(intro);
+    configure_wrapped_label(intro, 240.0f * scale);
+    root_->add_child(intro);
 
     auto *controls_row = memnew(HBoxContainer);
-    root->add_child(controls_row);
+    controls_row->add_theme_constant_override("separation", static_cast<int>(8 * scale));
+    root_->add_child(controls_row);
 
     auto *scope_label = memnew(Label);
     scope_label->set_text("Scope:");
+    scope_label->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     controls_row->add_child(scope_label);
     scope_ = memnew(OptionButton);
+    scope_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     scope_->add_item("Project", 0);
     scope_->add_item("Global (home folder)", 1);
     scope_->connect("item_selected", callable_mp(this, &XoSkillDialog::on_scope_selected));
@@ -314,8 +504,10 @@ XoSkillDialog::XoSkillDialog() {
 
     auto *iface_label = memnew(Label);
     iface_label->set_text("Interface for new installs:");
+    iface_label->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     controls_row->add_child(iface_label);
     interface_ = memnew(OptionButton);
+    interface_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     interface_->add_item("MCP", 0);
     interface_->add_item("CLI", 1);
     const auto saved_iface = stored_default_skill_interface();
@@ -325,35 +517,61 @@ XoSkillDialog::XoSkillDialog() {
     interface_->connect("item_selected", callable_mp(this, &XoSkillDialog::on_interface_selected));
     controls_row->add_child(interface_);
 
+    auto *help_box = memnew(VBoxContainer);
+    help_box->add_theme_constant_override("separation", static_cast<int>(4 * scale));
+    root_->add_child(help_box);
+
     help_toggle_ = memnew(Button);
     help_toggle_->set_flat(true);
     help_toggle_->set_text("Choosing between MCP and CLI");
     help_toggle_->set_h_size_flags(Control::SIZE_SHRINK_BEGIN);
     help_toggle_->set_button_icon(editor_icon("GuiTreeArrowRight"));
+    help_toggle_->add_theme_color_override("font_color", muted_col);
+    help_toggle_->add_theme_font_size_override("font_size", small_fs);
     help_toggle_->connect("pressed", callable_mp(this, &XoSkillDialog::on_toggle_help));
-    root->add_child(help_toggle_);
+    help_box->add_child(help_toggle_);
+
+    help_panel_ = memnew(PanelContainer);
+    help_panel_->set_visible(false);
+    help_panel_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    help_panel_->add_theme_stylebox_override("panel", make_flat_box(dark2, radius_md, 10.0f * scale, 8.0f * scale,
+                                                                    border_px, dark3));
+    help_box->add_child(help_panel_);
 
     help_text_ = memnew(Label);
-    help_text_->set_visible(false);
-    help_text_->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+    configure_wrapped_label(help_text_, 240.0f * scale);
+    help_text_->add_theme_color_override("font_color", muted_col);
+    help_text_->add_theme_font_size_override("font_size", small_fs);
     help_text_->set_text(
         "MCP (Recommended): The agent calls Godot tools directly via `xo mcp` and can run multi-step scripts in one "
-        "call. xo adds a \"godot-xo\" server entry to supported agents' config files on this OS.\n"
+        "call. xo adds a \"godot-xo\" server entry to supported agents' config files on this OS.\n\n"
         "CLI: The agent runs `xo` shell commands and does not modify MCP config files. Use this for shell-only "
         "workflows or if you do not want to register an MCP server.");
-    root->add_child(help_text_);
+    help_panel_->add_child(help_text_);
 
     auto *xo_row = memnew(HBoxContainer);
-    root->add_child(xo_row);
+    xo_row->add_theme_constant_override("separation", static_cast<int>(8 * scale));
+    root_->add_child(xo_row);
     xo_label_ = memnew(Label);
-    xo_label_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-    xo_label_->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+    configure_wrapped_label(xo_label_, 200.0f * scale);
+    xo_label_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+    xo_label_->add_theme_color_override("font_color", muted_col);
+    xo_label_->add_theme_font_size_override("font_size", small_fs);
     xo_row->add_child(xo_label_);
     auto *choose = memnew(Button);
     choose->set_text("Choose xo...");
+    choose->set_custom_minimum_size(Vector2(104, 0) * scale);
+    choose->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     choose->set_tooltip_text("Select the xo executable that the skill and MCP server entry run.");
     choose->connect("pressed", callable_mp(this, &XoSkillDialog::on_choose_xo));
     xo_row->add_child(choose);
+
+    auto *list_panel = memnew(PanelContainer);
+    list_panel->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    list_panel->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+    list_panel->set_custom_minimum_size(Vector2(0, 100) * scale);
+    list_panel->add_theme_stylebox_override("panel", make_flat_box(dark2, radius_md, 0.0f, 0.0f, border_px, dark3));
+    root_->add_child(list_panel);
 
     scroll_ = memnew(ScrollContainer);
     scroll_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
@@ -361,69 +579,144 @@ XoSkillDialog::XoSkillDialog() {
     scroll_->set_horizontal_scroll_mode(ScrollContainer::SCROLL_MODE_DISABLED);
     scroll_->set_vertical_scroll_mode(ScrollContainer::SCROLL_MODE_AUTO);
     scroll_->set_follow_focus(true);
-    scroll_->set_custom_minimum_size(Vector2(0, 200) * scale);
-    root->add_child(scroll_);
+    list_panel->add_child(scroll_);
 
-    grid_ = memnew(GridContainer);
-    grid_->set_columns(5);
-    grid_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-    scroll_->add_child(grid_);
-    for (const auto &agent : skills::agents()) {
+    rows_box_ = memnew(VBoxContainer);
+    rows_box_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    rows_box_->add_theme_constant_override("separation", 0);
+    scroll_->add_child(rows_box_);
+
+    const auto &all_agents = skills::agents();
+    const Color sep_col(font_col.r, font_col.g, font_col.b, 0.08f);
+    const Color alt_bg(dark1.r, dark1.g, dark1.b, 0.45f);
+    const Color base_bg(0.0f, 0.0f, 0.0f, 0.0f);
+    const Ref<Texture2D> menu_icon = editor_icon("GuiTabMenuHl");
+
+    for (size_t idx = 0; idx < all_agents.size(); ++idx) {
+        const auto &agent = all_agents[idx];
+        const int index = static_cast<int>(idx);
         Row row;
         row.agent = &agent;
 
-        row.icon = memnew(TextureRect);
-        row.icon->set_stretch_mode(TextureRect::STRETCH_KEEP_ASPECT_CENTERED);
-        row.icon->set_custom_minimum_size(Vector2(18, 18) * scale);
-        grid_->add_child(row.icon);
+        auto *row_panel = memnew(PanelContainer);
+        row_panel->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+        Ref<StyleBoxFlat> row_sb = make_flat_box((idx % 2 == 1) ? alt_bg : base_bg, 0, 12.0f * scale, 8.0f * scale);
+        if (idx + 1 < all_agents.size()) {
+            row_sb->set_border_width(SIDE_BOTTOM, border_px);
+            row_sb->set_border_color(sep_col);
+        }
+        row_panel->add_theme_stylebox_override("panel", row_sb);
+        rows_box_->add_child(row_panel);
 
-        row.name_badge = memnew(Label);
-        row.name_badge->set_text(to_godot(agent.name));
-        row.name_badge->set_custom_minimum_size(Vector2(165, 0) * scale);
-        grid_->add_child(row.name_badge);
+        auto *hbox = memnew(HBoxContainer);
+        hbox->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+        hbox->add_theme_constant_override("separation", static_cast<int>(10 * scale));
+        row_panel->add_child(hbox);
+
+        row.icon = memnew(TextureRect);
+        configure_icon_rect(row.icon, 16.0f * scale);
+        hbox->add_child(row.icon);
+
+        auto *text_col = memnew(VBoxContainer);
+        text_col->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+        text_col->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+        text_col->add_theme_constant_override("separation", static_cast<int>(2 * scale));
+        hbox->add_child(text_col);
+
+        auto *title_row = memnew(HBoxContainer);
+        title_row->add_theme_constant_override("separation", static_cast<int>(6 * scale));
+        text_col->add_child(title_row);
+
+        row.name_label = memnew(Label);
+        row.name_label->set_text(to_godot(agent.name));
+        row.name_label->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+        if (bold_font.is_valid())
+            row.name_label->add_theme_font_override("font", bold_font);
+        title_row->add_child(row.name_label);
+
+        row.badge_panel = memnew(PanelContainer);
+        row.badge_panel->set_visible(false);
+        row.badge_panel->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+        title_row->add_child(row.badge_panel);
+
+        row.badge_label = memnew(Label);
+        if (bold_font.is_valid())
+            row.badge_label->add_theme_font_override("font", bold_font);
+        row.badge_label->add_theme_font_size_override("font_size", badge_fs);
+        row.badge_panel->add_child(row.badge_label);
 
         row.status = memnew(Label);
-        row.status->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-        row.status->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-        row.status->set_custom_minimum_size(Vector2(220, 0) * scale);
-        grid_->add_child(row.status);
+        configure_wrapped_label(row.status, 120.0f * scale);
+        row.status->add_theme_color_override("font_color", muted_col);
+        row.status->add_theme_font_size_override("font_size", small_fs);
+        text_col->add_child(row.status);
 
-        const int index = static_cast<int>(rows_.size());
+        auto *actions = memnew(HBoxContainer);
+        actions->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+        actions->add_theme_constant_override("separation", static_cast<int>(6 * scale));
+        hbox->add_child(actions);
+
         row.action = memnew(Button);
-        row.action->set_custom_minimum_size(Vector2(108, 0) * scale);
+        row.action->set_custom_minimum_size(Vector2(104, 0) * scale);
+        row.action->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
         row.action->connect("pressed", callable_mp(this, &XoSkillDialog::on_primary_action).bind(index));
-        grid_->add_child(row.action);
+        actions->add_child(row.action);
 
         row.menu = memnew(MenuButton);
-        row.menu->set_text("...");
+        if (menu_icon.is_valid()) {
+            row.menu->set_button_icon(menu_icon);
+            row.menu->set_icon_alignment(HORIZONTAL_ALIGNMENT_CENTER);
+        } else {
+            row.menu->set_text("...");
+        }
         row.menu->set_flat(false);
-        row.menu->set_custom_minimum_size(Vector2(34, 0) * scale);
+        row.menu->set_custom_minimum_size(Vector2(30, 0) * scale);
+        row.menu->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
         row.menu->set_tooltip_text(to_godot(std::string("More actions for ") + agent.name));
         if (PopupMenu *popup = row.menu->get_popup()) {
             popup->connect("id_pressed", callable_mp(this, &XoSkillDialog::on_menu_item).bind(index));
         }
-        grid_->add_child(row.menu);
+        actions->add_child(row.menu);
 
         rows_.push_back(row);
     }
 
-    root->add_child(memnew(HSeparator));
-
     auto *other_row = memnew(HBoxContainer);
-    root->add_child(other_row);
+    other_row->add_theme_constant_override("separation", static_cast<int>(8 * scale));
+    root_->add_child(other_row);
     auto *other_lbl = memnew(Label);
-    other_lbl->set_text("Other MCP clients — Connect any client that can start an MCP server.");
-    other_lbl->set_h_size_flags(Control::SIZE_EXPAND_FILL);
-    other_lbl->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+    other_lbl->set_text(to_godot("Other MCP clients — Connect any client that can start an MCP server."));
+    configure_wrapped_label(other_lbl, 200.0f * scale);
+    other_lbl->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+    other_lbl->add_theme_color_override("font_color", muted_col);
+    other_lbl->add_theme_font_size_override("font_size", small_fs);
     other_row->add_child(other_lbl);
     auto *other_btn = memnew(Button);
     other_btn->set_text("MCP Setup...");
+    other_btn->set_custom_minimum_size(Vector2(104, 0) * scale);
+    other_btn->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
     other_btn->connect("pressed", callable_mp(this, &XoSkillDialog::on_other_mcp_setup));
     other_row->add_child(other_btn);
 
+    message_panel_ = memnew(PanelContainer);
+    message_panel_->set_visible(false);
+    message_panel_->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+    message_panel_->add_theme_stylebox_override("panel", msg_info_style_);
+    root_->add_child(message_panel_);
+
+    auto *msg_row = memnew(HBoxContainer);
+    msg_row->add_theme_constant_override("separation", static_cast<int>(8 * scale));
+    message_panel_->add_child(msg_row);
+
+    message_icon_ = memnew(TextureRect);
+    configure_icon_rect(message_icon_, 16.0f * scale);
+    msg_row->add_child(message_icon_);
+
     message_ = memnew(Label);
-    message_->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
-    root->add_child(message_);
+    configure_wrapped_label(message_, 200.0f * scale);
+    message_->set_v_size_flags(Control::SIZE_SHRINK_CENTER);
+    message_->add_theme_font_size_override("font_size", small_fs);
+    msg_row->add_child(message_);
 
     confirm_ = memnew(ConfirmationDialog);
     confirm_->connect("confirmed", callable_mp(this, &XoSkillDialog::on_confirmed));
@@ -439,6 +732,8 @@ XoSkillDialog::XoSkillDialog() {
     mcp_setup_ = memnew(XoMcpSetupDialog);
     mcp_setup_->set_on_closed([this]() { refresh(); });
     add_child(mcp_setup_);
+
+    connect("size_changed", callable_mp(this, &XoSkillDialog::refit_root));
 }
 
 skills::Context XoSkillDialog::context(std::optional<skills::Interface> desired) const {
@@ -509,56 +804,23 @@ skills::Interface XoSkillDialog::new_install_interface() const {
 
 void XoSkillDialog::size_and_popup() {
     const float scale = EditorInterface::get_singleton()->get_editor_scale();
-    Vector2i target(static_cast<int>(760 * scale), static_cast<int>(600 * scale));
-    Vector2i max_size(0, 0);
-
-    // Clamp the dialog well inside the current screen's usable rect (which
-    // excludes the Windows taskbar / macOS Dock and menu bar) and the parent
-    // editor window so the titlebar and bottom "Close" button stay visible even
-    // when Godot runs fullscreen or at high DPI.
-    if (DisplayServer *ds = DisplayServer::get_singleton()) {
-        const int32_t screen = ds->window_get_current_screen(DisplayServer::MAIN_WINDOW_ID);
-        const Rect2i usable = ds->screen_get_usable_rect(screen);
-        if (usable.size.x > 0 && usable.size.y > 0) {
-            max_size = Vector2i(std::max(320, static_cast<int>(usable.size.x * 0.85f)),
-                                std::max(280, static_cast<int>(usable.size.y * 0.80f)));
-        }
-    }
-    if (Control *base = EditorInterface::get_singleton()->get_base_control()) {
-        if (Window *parent_win = base->get_window()) {
-            const Vector2i psize = parent_win->get_size();
-            if (psize.x > 0 && psize.y > 0) {
-                const Vector2i parent_max(std::max(320, static_cast<int>(psize.x * 0.90f)),
-                                          std::max(280, static_cast<int>(psize.y * 0.84f)));
-                if (max_size.x == 0 || max_size.y == 0) {
-                    max_size = parent_max;
-                } else {
-                    max_size.x = std::min(max_size.x, parent_max.x);
-                    max_size.y = std::min(max_size.y, parent_max.y);
-                }
-            }
-        }
-    }
-
-    if (max_size.x > 0 && max_size.y > 0) {
-        target.x = std::min(target.x, max_size.x);
-        target.y = std::min(target.y, max_size.y);
-        const Vector2i min_sz(std::min(static_cast<int>(560 * scale), max_size.x),
-                              std::min(static_cast<int>(340 * scale), max_size.y));
-        set_min_size(min_sz);
-        set_max_size(max_size);
-    }
-    popup_centered_clamped(target, 0.80f);
+    clamp_and_popup_dialog(this, Vector2i(static_cast<int>(780 * scale), static_cast<int>(620 * scale)),
+                           Vector2i(static_cast<int>(560 * scale), static_cast<int>(380 * scale)), 0.80f);
+    callable_mp(this, &XoSkillDialog::refit_root).call_deferred();
 }
+
+void XoSkillDialog::refit_root() { refit_accept_dialog_root(this, root_); }
 
 void XoSkillDialog::open() {
     const fs::path addon_dir =
         u8path(to_std(ProjectSettings::get_singleton()->globalize_path("res://addons/xo")));
-    if (auto bundled = find_bundled_cli(addon_dir))
-        ensure_executable(*bundled);
+    std::string unpack_error;
+    ensure_bundled_cli_unpacked(addon_dir, &unpack_error);
+    if (!unpack_error.empty())
+        UtilityFunctions::push_warning(to_godot("xo: failed to unpack bundled CLI: " + unpack_error));
     if (auto saved_iface = stored_default_skill_interface())
         interface_->select(*saved_iface == "cli" ? 1 : 0);
-    message_->set_text("");
+    show_message("");
     refresh();
     size_and_popup();
 }
@@ -630,23 +892,28 @@ void XoSkillDialog::refresh() {
     try {
         const std::string command = skills::xo_command(ctx, current_scope);
         const std::string mcp_cmd = mcp_config::target_command(ctx, current_scope);
+        std::string xo_text;
         if (current_scope == skills::Scope::Project && ctx.bundled_cli && !ctx.xo_on_path)
-            xo_label_->set_text(to_godot("xo command: bundled in addons/xo/cli/ (MCP server entry: " + mcp_cmd + ")"));
+            xo_text = "xo command: bundled in addons/xo/cli/ (MCP server entry: " + mcp_cmd + ")";
         else if (ctx.xo_on_path)
-            xo_label_->set_text(to_godot("xo command: xo (on PATH: " + path_string(ctx.xo_path) + ")"));
+            xo_text = "xo command: xo (on PATH: " + path_string(ctx.xo_path) + ")";
         else if (ctx.xo_path.empty())
-            xo_label_->set_text("xo command: not found. Choose the executable or install xo on PATH.");
+            xo_text = "xo command: not found. Choose the executable or install xo on PATH.";
         else
-            xo_label_->set_text(to_godot("xo command: " + command));
+            xo_text = "xo command: " + command;
+        xo_label_->set_text(to_godot(xo_text));
+        xo_label_->set_tooltip_text(to_godot(xo_text));
     } catch (const std::exception &e) {
-        xo_label_->set_text(to_godot(std::string("xo command: ") + e.what()));
+        const std::string xo_text = std::string("xo command: ") + e.what();
+        xo_label_->set_text(to_godot(xo_text));
+        xo_label_->set_tooltip_text(to_godot(xo_text));
     }
 
-    const Color kNeutral(0.70f, 0.70f, 0.70f, 1.0f);
-    const Color kGreen(0.45f, 0.85f, 0.45f, 1.0f);
-    const Color kBlue(0.45f, 0.72f, 1.0f, 1.0f);
-    const Color kOrange(1.0f, 0.75f, 0.30f, 1.0f);
-    const Color kRed(1.0f, 0.45f, 0.45f, 1.0f);
+    const Color kNeutral = muted_text_color();
+    const Color kGreen = editor_color("success_color", Color(0.45f, 0.85f, 0.45f, 1.0f));
+    const Color kBlue = editor_color("accent_color", Color(0.45f, 0.72f, 1.0f, 1.0f));
+    const Color kOrange = editor_color("warning_color", Color(1.0f, 0.75f, 0.30f, 1.0f));
+    const Color kRed = editor_color("error_color", Color(1.0f, 0.45f, 0.45f, 1.0f));
 
     for (int i = 0; i < static_cast<int>(rows_.size()); ++i) {
         Row &row = rows_[i];
@@ -656,14 +923,20 @@ void XoSkillDialog::refresh() {
         const auto &mr = row.mcp_state;
         const bool installed = sr.status != skills::Status::NotInstalled && sr.status != skills::Status::ScopeUnavailable;
 
-        std::string title = row.agent->name;
+        row.name_label->set_text(to_godot(row.agent->name));
+        row.badge_panel->set_visible(installed);
         if (installed) {
-            if (skills::has_known_interface(sr))
-                title += interface_badge(sr.installed_interface);
-            else
-                title += " [Unknown]";
+            if (skills::has_known_interface(sr)) {
+                const bool is_mcp = (sr.installed_interface == skills::Interface::Mcp);
+                row.badge_label->set_text(is_mcp ? "MCP" : "CLI");
+                row.badge_label->add_theme_color_override("font_color", is_mcp ? kBlue : kNeutral);
+                row.badge_panel->add_theme_stylebox_override("panel", is_mcp ? badge_mcp_style_ : badge_cli_style_);
+            } else {
+                row.badge_label->set_text("Unknown");
+                row.badge_label->add_theme_color_override("font_color", kOrange);
+                row.badge_panel->add_theme_stylebox_override("panel", badge_unknown_style_);
+            }
         }
-        row.name_badge->set_text(to_godot(title));
 
         std::string text;
         const char *icon_name = "GuiRadioUnchecked";
@@ -788,20 +1061,21 @@ void XoSkillDialog::refresh() {
 }
 
 void XoSkillDialog::on_scope_selected(int) {
-    message_->set_text("");
+    show_message("");
     refresh();
 }
 
 void XoSkillDialog::on_interface_selected(int) {
     remember_default_skill_interface(new_install_interface() == skills::Interface::Mcp ? "mcp" : "cli");
-    message_->set_text("");
+    show_message("");
     refresh();
 }
 
 void XoSkillDialog::on_toggle_help() {
     help_expanded_ = !help_expanded_;
-    help_text_->set_visible(help_expanded_);
+    help_panel_->set_visible(help_expanded_);
     help_toggle_->set_button_icon(editor_icon(help_expanded_ ? "GuiTreeArrowDown" : "GuiTreeArrowRight"));
+    callable_mp(this, &XoSkillDialog::refit_root).call_deferred();
 }
 
 void XoSkillDialog::confirm(int row, PendingOp op, std::optional<skills::Interface> target_iface,
@@ -961,12 +1235,12 @@ void XoSkillDialog::on_menu_item(int id, int row) {
         return;
     case MENU_MARK_SET_UP:
         remember_manual_mcp_managed(mcp_config::manual_managed_key(ctx, *r.agent, sc), true);
-        message_->set_text(to_godot("Marked " + agent_name + " MCP server as set up."));
+        show_message("Marked " + agent_name + " MCP server as set up.");
         refresh();
         return;
     case MENU_MARK_NOT_SET_UP:
         remember_manual_mcp_managed(mcp_config::manual_managed_key(ctx, *r.agent, sc), false);
-        message_->set_text(to_godot("Marked " + agent_name + " MCP server as not set up."));
+        show_message("Marked " + agent_name + " MCP server as not set up.");
         refresh();
         return;
     case MENU_REMOVE:
@@ -1039,7 +1313,7 @@ void XoSkillDialog::perform_install(int row, std::optional<skills::Interface> ex
             if (!skills::is_known_mcp_install(skills::probe(ctx, *r.agent, other_sc)))
                 remember_manual_mcp_managed(mcp_config::manual_managed_key(ctx, *r.agent, sc), false);
         }
-        message_->set_text(to_godot(msg));
+        show_message(msg);
     } catch (const std::exception &e) {
         show_error(e.what());
     }
@@ -1052,11 +1326,11 @@ void XoSkillDialog::perform_register_mcp(int row) {
     try {
         const auto m = mcp_config::register_server(context(), *r.agent, sc);
         if (m.status == mcp_config::Status::RegisteredCurrent)
-            message_->set_text(to_godot("Registered godot-xo MCP server in " + m.display_path + "."));
+            show_message("Registered godot-xo MCP server in " + m.display_path + ".");
         else if (m.status == mcp_config::Status::ParseError)
             show_error("Cannot edit " + m.display_path + ": " + m.error);
         else
-            message_->set_text(to_godot("Kept existing entry in " + m.display_path + "."));
+            show_message("Kept existing entry in " + m.display_path + ".");
     } catch (const std::exception &e) {
         show_error(e.what());
     }
@@ -1069,9 +1343,9 @@ void XoSkillDialog::perform_remove_mcp(int row) {
     try {
         const auto m = mcp_config::unregister_server(context(), *r.agent, sc);
         if (m.status == mcp_config::Status::NotRegistered)
-            message_->set_text(to_godot("Removed godot-xo MCP server from " + m.display_path + "."));
+            show_message("Removed godot-xo MCP server from " + m.display_path + ".");
         else
-            message_->set_text(to_godot("Left custom or unreadable entry in " + m.display_path + " untouched."));
+            show_message("Left custom or unreadable entry in " + m.display_path + " untouched.");
     } catch (const std::exception &e) {
         show_error(e.what());
     }
@@ -1099,7 +1373,7 @@ void XoSkillDialog::perform_remove(int row) {
             if (!skills::is_known_mcp_install(skills::probe(ctx, *r.agent, other_sc)))
                 remember_manual_mcp_managed(mcp_config::manual_managed_key(ctx, *r.agent, sc), false);
         }
-        message_->set_text(to_godot(msg));
+        show_message(msg);
     } catch (const std::exception &e) {
         show_error(e.what());
     }
@@ -1115,8 +1389,24 @@ void XoSkillDialog::on_xo_selected(const String &path) {
     refresh();
 }
 
+void XoSkillDialog::show_message(const std::string &message, bool is_error) {
+    if (message.empty()) {
+        message_->set_text("");
+        message_panel_->set_visible(false);
+        callable_mp(this, &XoSkillDialog::refit_root).call_deferred();
+        return;
+    }
+    const Color accent = is_error ? editor_color("error_color", Color(1.0f, 0.45f, 0.45f, 1.0f))
+                                  : editor_color("success_color", Color(0.45f, 0.85f, 0.45f, 1.0f));
+    apply_icon(message_icon_, is_error ? "StatusError" : "StatusSuccess", accent);
+    message_panel_->add_theme_stylebox_override("panel", is_error ? msg_error_style_ : msg_info_style_);
+    message_->set_text(to_godot(message));
+    message_panel_->set_visible(true);
+    callable_mp(this, &XoSkillDialog::refit_root).call_deferred();
+}
+
 void XoSkillDialog::show_error(const std::string &message) {
-    message_->set_text(to_godot("Error: " + message));
+    show_message("Error: " + message, true);
     UtilityFunctions::push_error(to_godot("xo: " + message));
 }
 

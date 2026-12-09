@@ -37,7 +37,8 @@ struct McpSetupArgs {
     std::string agent = "other";
 };
 
-skills::Context make_context(const std::string &path, bool need_source, const std::string &iface = "") {
+skills::Context make_context(const std::string &path, bool need_source, const std::string &iface = "",
+                             bool unpack_bundled = false) {
     remember_cli_path();
     std::optional<std::string> project;
     if (!path.empty()) {
@@ -46,6 +47,12 @@ skills::Context make_context(const std::string &path, bool need_source, const st
             throw XoError("'" + path + "' is not in a Godot project (no project.godot)", exit_code::Usage);
     } else {
         project = find_project_root(fs::current_path());
+    }
+    if (unpack_bundled && project) {
+        std::string unpack_error;
+        ensure_bundled_cli_unpacked(u8path(*project) / "addons" / "xo", &unpack_error);
+        if (!unpack_error.empty())
+            verbose("xo: failed to unpack bundled CLI: " + unpack_error);
     }
     skills::Context ctx = skill_context(project, need_source);
     if (!iface.empty()) {
@@ -191,7 +198,7 @@ void run_list(const SkillArgs &args) {
 }
 
 void run_install(const SkillArgs &args) {
-    const skills::Context ctx = make_context(args.path, true, args.iface);
+    const skills::Context ctx = make_context(args.path, true, args.iface, true);
     const auto scope = scopes_of(args.scope, ctx, false).front();
     // Check every target first, so a refusal does not leave half the agents
     // updated.

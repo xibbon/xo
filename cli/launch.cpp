@@ -106,6 +106,40 @@ std::string read_text(const fs::path &p) {
     return ss.str();
 }
 
+// If `rel_in_cli` is `<platform>/xo[.exe]` and `addon_dir` ships an obfuscated
+// `bin/libruntime.<platform>.{so,dll}` for that platform, returns its path.
+std::optional<fs::path> matching_runtime_payload(const fs::path &addon_dir, const fs::path &rel_in_cli) {
+    const fs::path parent = rel_in_cli.parent_path();
+    if (parent.empty() || !parent.parent_path().empty())
+        return std::nullopt;
+    const std::string plat = path_string(parent);
+    if (bundled_cli_relative_path(plat) != fs::path("cli") / rel_in_cli)
+        return std::nullopt;
+    const fs::path payload_rel = bundled_runtime_payload_relative_path(plat);
+    if (payload_rel.empty())
+        return std::nullopt;
+    std::error_code ec;
+    const fs::path payload = addon_dir / payload_rel;
+    if (fs::is_regular_file(payload, ec) && !ec)
+        return payload;
+    return std::nullopt;
+}
+
+bool has_any_runtime_payload(const fs::path &addon_dir) {
+    std::error_code ec;
+    const fs::path bin = addon_dir / "bin";
+    if (!fs::is_directory(bin, ec))
+        return false;
+    for (const auto &entry : fs::directory_iterator(bin, ec)) {
+        if (!entry.is_regular_file(ec))
+            continue;
+        const std::string name = path_string(entry.path().filename());
+        if (name.rfind("libruntime.", 0) == 0)
+            return true;
+    }
+    return false;
+}
+
 bool same_tree(const fs::path &a, const fs::path &b) {
     std::error_code ec;
     for (const auto &entry : fs::recursive_directory_iterator(a, ec)) {
@@ -120,18 +154,35 @@ bool same_tree(const fs::path &a, const fs::path &b) {
         if (read_text(entry.path()) != read_text(other))
             return false;
     }
-    // Also check that b/cli has no stale platform binaries missing from a/cli.
+    // If `a` ships an obfuscated host runtime payload, `b` must have it
+    // unpacked and up to date at cli/<host>/xo[.exe].
+    const fs::path host_payload_rel = bundled_runtime_payload_relative_path();
+    if (!host_payload_rel.empty() && fs::is_regular_file(a / host_payload_rel, ec)) {
+        const fs::path host_cli_rel = bundled_cli_relative_path();
+        if (host_cli_rel.empty() || !matches_inverted_file(a / host_payload_rel, b / host_cli_rel))
+            return false;
+    }
+    // Also check that b/cli has no stale platform binaries missing from a/cli
+    // (or outdated compared to a's obfuscated bin/libruntime.* payloads).
     const fs::path b_cli = b / "cli";
     if (fs::is_directory(b_cli, ec)) {
         const fs::path a_cli = a / "cli";
-        if (!fs::is_directory(a_cli, ec))
+        const bool a_has_payloads = has_any_runtime_payload(a);
+        if (!fs::is_directory(a_cli, ec) && !a_has_payloads)
             return false;
         for (const auto &entry : fs::recursive_directory_iterator(b_cli, ec)) {
             if (!entry.is_regular_file(ec))
                 continue;
             const fs::path rel = fs::relative(entry.path(), b_cli, ec);
-            if (!fs::is_regular_file(a_cli / rel, ec))
-                return false;
+            if (fs::is_regular_file(a_cli / rel, ec))
+                continue;
+            if (rel == ".gdignore" && a_has_payloads)
+                continue;
+            if (auto payload = matching_runtime_payload(a, rel)) {
+                if (matches_inverted_file(*payload, entry.path()))
+                    continue;
+            }
+            return false;
         }
     }
     return true;
@@ -486,31 +537,51 @@ AddonStatus install_addon(const std::string &project_path) {
     }
     if (ec)
         throw XoError("cannot copy the addon to " + s.addon_path + ": " + ec.message());
+    // Unpack this host's obfuscated bin/libruntime.<platform>.{so,dll} payload
+    // (when shipped) into target/cli/<platform>/xo[.exe].
+    std::string unpack_error;
+    ensure_bundled_cli_unpacked(target, &unpack_error);
+    if (!unpack_error.empty())
+        throw XoError("cannot unpack bundled xo CLI in " + s.addon_path + ": " + unpack_error);
     // Remove stale files and platform folders under target/cli/ that the source
     // does not ship (matching same_tree()'s recursive check).
     const fs::path target_cli = target / "cli";
     const fs::path source_cli = *source / "cli";
+    const bool source_has_payloads = has_any_runtime_payload(*source);
     if (fs::is_directory(target_cli, ec)) {
-        if (!fs::is_directory(source_cli, ec)) {
+        if (!fs::is_directory(source_cli, ec) && !source_has_payloads) {
             fs::remove_all(target_cli, ec);
         } else {
             std::vector<fs::path> stale_files;
-            std::vector<fs::path> stale_dirs;
+            std::vector<fs::path> subdirs;
             for (const auto &entry : fs::recursive_directory_iterator(target_cli, ec)) {
                 const fs::path rel = fs::relative(entry.path(), target_cli, ec);
                 if (ec)
                     break;
                 if (entry.is_directory(ec)) {
-                    if (!fs::is_directory(source_cli / rel, ec))
-                        stale_dirs.push_back(entry.path());
-                } else if (!fs::is_regular_file(source_cli / rel, ec)) {
-                    stale_files.push_back(entry.path());
+                    subdirs.push_back(entry.path());
+                } else if (entry.is_regular_file(ec)) {
+                    bool keep = fs::is_regular_file(source_cli / rel, ec);
+                    if (!keep && rel == ".gdignore" && source_has_payloads)
+                        keep = true;
+                    if (!keep) {
+                        if (auto payload = matching_runtime_payload(*source, rel))
+                            keep = matches_inverted_file(*payload, entry.path());
+                    }
+                    if (!keep)
+                        stale_files.push_back(entry.path());
                 }
             }
             for (const auto &f : stale_files)
                 fs::remove(f, ec);
-            for (const auto &d : stale_dirs)
-                fs::remove_all(d, ec);
+            std::sort(subdirs.begin(), subdirs.end(), [](const fs::path &lhs, const fs::path &rhs) {
+                return path_string(lhs).size() > path_string(rhs).size();
+            });
+            for (const auto &d : subdirs) {
+                const fs::path rel = fs::relative(d, target_cli, ec);
+                if (!ec && !fs::is_directory(source_cli / rel, ec) && fs::is_empty(d, ec))
+                    fs::remove(d, ec);
+            }
         }
         if (ec)
             throw XoError("cannot clean stale cli files in " + s.addon_path + ": " + ec.message());
