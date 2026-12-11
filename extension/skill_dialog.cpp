@@ -390,6 +390,8 @@ void XoMcpSetupDialog::populate_for_selection() {
         notes += "The bundled path is specific to this OS/architecture. Install xo on PATH for a cross-platform \"xo\" entry.\n";
     if (g.local_path_note)
         notes += "This entry uses a machine-local absolute path; avoid committing it to a shared repository.\n";
+    if (g.restart_note)
+        notes += "Restart the client after adding this entry; it reads the file only at startup.\n";
     notes += "Automatic MCP registration targets agents running on the same OS as the Godot editor.";
     notes_label_->set_text(to_godot(notes));
     notes_label_->set_visible(true);
@@ -763,6 +765,7 @@ skills::Context XoSkillDialog::context(std::optional<skills::Interface> desired)
     fill(ctx.hermes_home, "HERMES_HOME");
     fill(ctx.copilot_home, "COPILOT_HOME");
     fill(ctx.pi_agent_dir, "PI_CODING_AGENT_DIR");
+    fill(ctx.dsh_home, "DSH_HOME");
     ctx.version = XO_VERSION;
     ctx.desired_interface = desired;
 

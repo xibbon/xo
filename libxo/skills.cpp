@@ -201,6 +201,8 @@ fs::path skill_dir(const Context &ctx, const Agent &agent, Scope scope, std::str
             base = *ctx.hermes_home / "skills";
         } else if (id == "copilot" && ctx.copilot_home) {
             base = *ctx.copilot_home / "skills";
+        } else if (id == "dsh" && ctx.dsh_home) {
+            base = *ctx.dsh_home / "skills";
         } else {
             if (ctx.home.empty()) {
                 reason = "cannot find the home folder";
@@ -362,6 +364,8 @@ const std::vector<Agent> &agents() {
          McpSchema::OpenCodeJson, McpSchema::OpenCodeJson, "opencode.json", ".config/opencode/opencode.json", false},
         {"hermes", "Hermes Agent", ".hermes/skills", ".hermes/skills", McpMode::ManualProbeable,
          McpSchema::HermesYaml, McpSchema::HermesYaml, nullptr, ".hermes/config.yaml", true},
+        {"dsh", "DeepSeek Harness", ".dsh/skills", ".dsh/skills", McpMode::Automatic, McpSchema::DshPatchYaml,
+         McpSchema::DshPatchYaml, nullptr, ".dsh/cordis.patch.yml", true},
     };
     return list;
 }
@@ -393,6 +397,8 @@ void populate_env_overrides(Context &ctx) {
         ctx.copilot_home = read_abs_path("COPILOT_HOME");
     if (!ctx.pi_agent_dir)
         ctx.pi_agent_dir = read_abs_path("PI_CODING_AGENT_DIR");
+    if (!ctx.dsh_home)
+        ctx.dsh_home = read_abs_path("DSH_HOME");
 }
 
 std::vector<fs::path> allowed_write_roots(const Context &ctx) {
@@ -419,6 +425,7 @@ std::vector<fs::path> allowed_write_roots(const Context &ctx) {
     push(ctx.hermes_home);
     push(ctx.copilot_home);
     push(ctx.pi_agent_dir);
+    push(ctx.dsh_home);
     return roots;
 }
 

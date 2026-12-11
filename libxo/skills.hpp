@@ -40,6 +40,7 @@ enum class McpSchema {
     VsCodeServersJson, // servers.godot-xo (type: stdio)
     CopilotCliJson,    // mcpServers.godot-xo (type: local, tools: ["*"])
     HermesYaml,        // mcp_servers.godot-xo (YAML, read-only)
+    DshPatchYaml,      // $DSH_HOME/cordis.patch.yml: insert a dsh-mcp-client row
 };
 
 struct Agent {
@@ -154,11 +155,16 @@ struct Context {
     std::optional<std::filesystem::path> hermes_home;
     std::optional<std::filesystem::path> copilot_home;
     std::optional<std::filesystem::path> pi_agent_dir;
+    /// DeepSeek Harness home ($DSH_HOME, default ~/.dsh). It holds skills/ and
+    /// the machine-wide cordis.patch.yml that `xo skill install --agent dsh`
+    /// registers the MCP server in.
+    std::optional<std::filesystem::path> dsh_home;
 };
 
 /// Populates the optional env-override fields on ctx from process environment
 /// variables (XDG_CONFIG_HOME, CLAUDE_CONFIG_DIR, CODEX_HOME, OPENCODE_CONFIG,
-/// OPENCODE_CONFIG_DIR, HERMES_HOME, COPILOT_HOME, PI_CODING_AGENT_DIR).
+/// OPENCODE_CONFIG_DIR, HERMES_HOME, COPILOT_HOME, PI_CODING_AGENT_DIR,
+/// DSH_HOME).
 void populate_env_overrides(Context &ctx);
 
 /// Returns all normalized root directories that skill and MCP config writes are

@@ -106,6 +106,7 @@ namespace {
 constexpr const char *kAgentOverrideEnvVars[] = {
     "XDG_CONFIG_HOME",     "CLAUDE_CONFIG_DIR", "CODEX_HOME",   "OPENCODE_CONFIG",
     "OPENCODE_CONFIG_DIR", "HERMES_HOME",       "COPILOT_HOME", "PI_CODING_AGENT_DIR",
+    "DSH_HOME",
 };
 
 json capture_env_overrides() {

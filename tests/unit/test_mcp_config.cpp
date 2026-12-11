@@ -1287,3 +1287,186 @@ TEST_CASE("mcp config review regressions: data loss, security, damaged configs, 
         CHECK(g.cli_command.empty());
     }
 }
+
+TEST_CASE("mcp config DSH inserts one mcp-client row into the home cordis.patch.yml") {
+    McpFixture f;
+    TempDir dsh_home("xo-dsh-");
+    f.ctx.dsh_home = dsh_home.path;
+    const auto &dsh = f.agent("dsh");
+    const fs::path patch = dsh_home.path / "cordis.patch.yml";
+
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Project).status == Status::NotRegistered);
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Global).status == Status::NotRegistered);
+
+    const auto reg = register_server(f.ctx, dsh, skills::Scope::Project);
+    CHECK(reg.status == Status::RegisteredCurrent);
+    CHECK(reg.is_managed);
+    CHECK(reg.command == path_string(f.ctx.xo_path));
+    CHECK(reg.config_path == patch);
+    REQUIRE(fs::exists(patch));
+    const std::string text = read_bytes(patch);
+    CHECK(text.find("- insert:") != std::string::npos);
+    CHECK(text.find("- id: mcp-godot-xo") != std::string::npos);
+    CHECK(text.find("name: '@deepseek-ai/dsh-mcp-client'") != std::string::npos);
+    CHECK(text.find("serverName: godot-xo") != std::string::npos);
+    CHECK(text.find("transport: stdio") != std::string::npos);
+    CHECK(text.find("args:\n          - mcp") != std::string::npos);
+
+    // DSH has no project-scoped MCP config: both scopes resolve to the same
+    // machine-wide file that every DSH profile reads.
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Global).status == Status::RegisteredCurrent);
+    const std::string before = text;
+    CHECK(register_server(f.ctx, dsh, skills::Scope::Global).status == Status::RegisteredCurrent);
+    CHECK(read_bytes(patch) == before);
+
+    const auto removed = unregister_server(f.ctx, dsh, skills::Scope::Global);
+    CHECK(removed.status == Status::NotRegistered);
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Project).status == Status::NotRegistered);
+    const std::string after_remove = read_bytes(patch);
+    CHECK(after_remove.find("mcp-godot-xo") == std::string::npos);
+    // An existing but empty patch file is rejected by DSH, so removal leaves [].
+    CHECK(after_remove.find("[]") != std::string::npos);
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Global).status == Status::NotRegistered);
+}
+
+TEST_CASE("mcp config DSH keeps comments and sibling patches and updates only its own row") {
+    McpFixture f;
+    TempDir dsh_home("xo-dsh-");
+    f.ctx.dsh_home = dsh_home.path;
+    const auto &dsh = f.agent("dsh");
+    const fs::path patch = dsh_home.path / "cordis.patch.yml";
+
+    const std::string original =
+        "# machine-local preferences\n"
+        "- insert:\n"
+        "    - id: other-server\n"
+        "      name: '@deepseek-ai/dsh-mcp-client'\n"
+        "      config:\n"
+        "        serverName: other\n"
+        "        transport: stdio\n"
+        "        command: 'other-mcp'\n"
+        "- id: ui-theme\n"
+        "  name: '@deepseek-ai/dsh-client-ui-theme'\n"
+        "  config:\n"
+        "    fontSize: 18\n";
+    write_bytes(patch, original);
+
+    CHECK(register_server(f.ctx, dsh, skills::Scope::Global).status == Status::RegisteredCurrent);
+    const std::string added = read_bytes(patch);
+    CHECK(added.rfind("# machine-local preferences\n", 0) == 0);
+    CHECK(added.find("- id: other-server") != std::string::npos);
+    CHECK(added.find("- id: ui-theme") != std::string::npos);
+    CHECK(added.size() > original.size());
+
+    // A different xo executable rewrites only the managed command value.
+    fs::path other_xo = f.tmp.path / "other" / "xo";
+    write_bytes(other_xo, "stub");
+    f.ctx.xo_path = other_xo;
+    const auto stale = mcp_config::probe(f.ctx, dsh, skills::Scope::Global);
+    CHECK(stale.status == Status::RegisteredForOtherXo);
+    const auto updated = register_server(f.ctx, dsh, skills::Scope::Global);
+    CHECK(updated.status == Status::RegisteredCurrent);
+    CHECK(updated.command == path_string(other_xo));
+    const std::string rewritten = read_bytes(patch);
+    CHECK(rewritten.find(path_string(other_xo)) != std::string::npos);
+    CHECK(rewritten.find("- id: other-server") != std::string::npos);
+    CHECK(rewritten.find("fontSize: 18") != std::string::npos);
+
+    // Removing the managed row leaves the original file byte for byte.
+    CHECK(unregister_server(f.ctx, dsh, skills::Scope::Global).status == Status::NotRegistered);
+    CHECK(read_bytes(patch) == original);
+}
+
+TEST_CASE("mcp config DSH leaves custom rows and malformed YAML alone") {
+    McpFixture f;
+    TempDir dsh_home("xo-dsh-");
+    f.ctx.dsh_home = dsh_home.path;
+    const auto &dsh = f.agent("dsh");
+    const fs::path patch = dsh_home.path / "cordis.patch.yml";
+
+    // A row with the managed id but a user-chosen argument is custom.
+    const std::string custom =
+        "- insert:\n"
+        "    - id: mcp-godot-xo\n"
+        "      name: '@deepseek-ai/dsh-mcp-client'\n"
+        "      config:\n"
+        "        serverName: godot-xo\n"
+        "        transport: stdio\n"
+        "        command: 'xo'\n"
+        "        args: [mcp, --app, godot-1]\n";
+    write_bytes(patch, custom);
+    const auto p = mcp_config::probe(f.ctx, dsh, skills::Scope::Global);
+    CHECK((p.status == Status::RegisteredCustomCurrent || p.status == Status::RegisteredCustomForOtherXo));
+    CHECK(!p.is_managed);
+    const auto kept = register_server(f.ctx, dsh, skills::Scope::Global);
+    CHECK((kept.status == Status::RegisteredCustomCurrent || kept.status == Status::RegisteredCustomForOtherXo));
+    CHECK(read_bytes(patch) == custom);
+
+    // A top-level mapping is not a patch list.
+    write_bytes(patch, "mcpServers:\n  godot-xo:\n    command: xo\n");
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Global).status == Status::ParseError);
+    CHECK(register_server(f.ctx, dsh, skills::Scope::Global).status == Status::ParseError);
+    CHECK(unregister_server(f.ctx, dsh, skills::Scope::Global).status == Status::ParseError);
+    CHECK(read_bytes(patch) == "mcpServers:\n  godot-xo:\n    command: xo\n");
+
+    // Tabs cannot indent YAML.
+    write_bytes(patch, "- insert:\n\t- id: mcp-godot-xo\n");
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Global).status == Status::ParseError);
+
+    // Two managed ids cannot be resolved unambiguously.
+    write_bytes(patch,
+                "- insert:\n"
+                "    - id: mcp-godot-xo\n"
+                "      name: '@deepseek-ai/dsh-mcp-client'\n"
+                "- insert:\n"
+                "    - id: mcp-godot-xo\n"
+                "      name: '@deepseek-ai/dsh-mcp-client'\n");
+    CHECK(mcp_config::probe(f.ctx, dsh, skills::Scope::Global).status == Status::ParseError);
+}
+
+TEST_CASE("mcp config DSH handles an empty patch file, [], BOM, CRLF, and the \"other xo\" status") {
+    McpFixture f;
+    TempDir dsh_home("xo-dsh-");
+    f.ctx.dsh_home = dsh_home.path;
+    const auto &dsh = f.agent("dsh");
+    const fs::path patch = dsh_home.path / "cordis.patch.yml";
+
+    // An explicit empty YAML list is replaced instead of appended after.
+    write_bytes(patch, "[]\n");
+    CHECK(register_server(f.ctx, dsh, skills::Scope::Global).status == Status::RegisteredCurrent);
+    CHECK(read_bytes(patch).find("[]") == std::string::npos);
+    CHECK(unregister_server(f.ctx, dsh, skills::Scope::Global).status == Status::NotRegistered);
+    CHECK(read_bytes(patch) == "[]\n");
+
+    // BOM and CRLF survive, and remove restores the original bytes.
+    const std::string original =
+        "\xEF\xBB\xBF# comment\r\n"
+        "- insert:\r\n"
+        "    - id: keep-me\r\n"
+        "      name: '@deepseek-ai/dsh-example'\r\n";
+    write_bytes(patch, original);
+    CHECK(register_server(f.ctx, dsh, skills::Scope::Global).status == Status::RegisteredCurrent);
+    const std::string added = read_bytes(patch);
+    CHECK(added.rfind("\xEF\xBB\xBF# comment\r\n", 0) == 0);
+    CHECK(added.find("mcp-godot-xo") != std::string::npos);
+    CHECK(added.find("args:\r\n") != std::string::npos);
+    CHECK(added.find("\r\n") != std::string::npos);
+    CHECK(unregister_server(f.ctx, dsh, skills::Scope::Global).status == Status::NotRegistered);
+    CHECK(read_bytes(patch) == original);
+
+    // A comments-only patch keeps its comments and gains an explicit empty list.
+    write_bytes(patch, "# keep this note\n");
+    CHECK(register_server(f.ctx, dsh, skills::Scope::Global).status == Status::RegisteredCurrent);
+    CHECK(unregister_server(f.ctx, dsh, skills::Scope::Global).status == Status::NotRegistered);
+    CHECK(read_bytes(patch) == "# keep this note\n[]\n");
+
+    // Setup guidance returns a YAML snippet and warns about the restart.
+    const auto g = setup_guidance(f.ctx, &dsh, skills::Scope::Project);
+    CHECK(g.client_id == "dsh");
+    CHECK(g.snippet_format == "yaml");
+    CHECK(g.snippet.find("- insert:") == 0);
+    CHECK(g.snippet.find("serverName: godot-xo") != std::string::npos);
+    CHECK(g.restart_note);
+    CHECK(g.cli_command.empty());
+    CHECK(g.display_path.find("cordis.patch.yml") != std::string::npos);
+}

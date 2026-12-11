@@ -684,18 +684,20 @@ TEST_CASE("interface cli vs mcp renders conditional sections and prunes cli-only
 
 TEST_CASE("skill_dir honors agent env overrides and allowed_write_roots includes them") {
     Fixture f;
-    TempDir xdg, claude_cfg, codex_h, hermes_h, pi_dir;
+    TempDir xdg, claude_cfg, codex_h, hermes_h, pi_dir, dsh_h;
     f.ctx.xdg_config_home = xdg.path;
     f.ctx.claude_config_dir = claude_cfg.path;
     f.ctx.codex_home = codex_h.path;
     f.ctx.hermes_home = hermes_h.path;
     f.ctx.pi_agent_dir = pi_dir.path;
+    f.ctx.dsh_home = dsh_h.path;
 
     const auto &opencode = *find_agent("opencode");
     const auto &claude = *find_agent("claude");
     const auto &codex = *find_agent("codex");
     const auto &hermes = *find_agent("hermes");
     const auto &pi = *find_agent("pi");
+    const auto &dsh = *find_agent("dsh");
 
     CHECK(probe(f.ctx, opencode, Scope::Global).directory == xdg.path / "opencode" / "skills" / "godot-xo");
     CHECK(probe(f.ctx, claude, Scope::Global).directory == claude_cfg.path / "skills" / "godot-xo");
@@ -703,14 +705,15 @@ TEST_CASE("skill_dir honors agent env overrides and allowed_write_roots includes
     CHECK(probe(f.ctx, codex, Scope::Global).directory == f.ctx.home / ".agents" / "skills" / "godot-xo");
     CHECK(probe(f.ctx, hermes, Scope::Global).directory == hermes_h.path / "skills" / "godot-xo");
     CHECK(probe(f.ctx, pi, Scope::Global).directory == pi_dir.path / "skills" / "godot-xo");
+    CHECK(probe(f.ctx, dsh, Scope::Global).directory == dsh_h.path / "skills" / "godot-xo");
 
     // Installing OpenCode global skill into XDG_CONFIG_HOME outside $HOME succeeds (not refused by allowed-roots guard!).
     auto res = install(f.ctx, opencode, Scope::Global);
     CHECK(res.status == Status::Current);
     CHECK(fs::is_regular_file(xdg.path / "opencode" / "skills" / "godot-xo" / "SKILL.md"));
 
-    // All 10 agents have MCP metadata populated.
-    CHECK(agents().size() == 10);
+    // All 11 agents have MCP metadata populated.
+    CHECK(agents().size() == 11);
     for (const auto &a : agents()) {
         CHECK(a.mcp_mode != McpMode::Unsupported);
     }

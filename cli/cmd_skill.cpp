@@ -365,7 +365,8 @@ void run_mcp_setup(const McpSetupArgs &args) {
               {"snippet", g.snippet},
               {"project_trust_note", g.project_trust_note},
               {"platform_specific_path_note", g.platform_specific_path_note},
-              {"local_path_note", g.local_path_note}};
+              {"local_path_note", g.local_path_note},
+              {"restart_note", g.restart_note}};
 
     if (options().format() == OutputFormat::Json) {
         print_json(j);
@@ -388,6 +389,8 @@ void run_mcp_setup(const McpSetupArgs &args) {
                      "for a cross-platform bare \"xo\" entry.\n";
     if (g.local_path_note)
         std::cout << "Note: This entry uses a machine-local absolute path; avoid committing it to a shared repo.\n";
+    if (g.restart_note)
+        std::cout << "Note: Restart the client after adding this entry; it reads the file only at startup.\n";
 }
 
 void run_mcp_remove(const SkillArgs &args) {

@@ -69,6 +69,9 @@ struct SetupGuidance {
     bool platform_specific_path_note = false;
     /// True when a project config embeds a machine-local absolute xo path.
     bool local_path_note = false;
+    /// True when the client reads its MCP configuration only at startup, so
+    /// the user must restart it before the new server appears.
+    bool restart_note = false;
 };
 
 /// Returns the command string that xoplat writes into an MCP config for this
