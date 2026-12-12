@@ -40,6 +40,7 @@ enum class McpSchema {
     VsCodeServersJson, // servers.godot-xo (type: stdio)
     CopilotCliJson,    // mcpServers.godot-xo (type: local, tools: ["*"])
     HermesYaml,        // mcp_servers.godot-xo (YAML, read-only)
+    DshPatchYaml,      // $DSH_HOME/cordis.patch.yml: insert a dsh-mcp-client row
 };
 
 struct Agent {
@@ -59,9 +60,19 @@ struct Agent {
     /// Relative to home (or display path hint for host-global unprobeable clients),
     /// or null when project-only (Cursor).
     const char *global_mcp_path = nullptr;
-    /// True when the agent only has one global/host MCP config file (Cline, Hermes).
+    /// True when the agent only has one global/host MCP config file (Cline, Hermes, DSH).
     bool global_only_mcp = false;
+    /// True when only the global scope may create or remove this agent's MCP
+    /// entry. A project-scope install then installs the skill and leaves the
+    /// machine-wide MCP configuration alone (DeepSeek Harness).
+    bool mcp_write_global_only = false;
 };
+
+/// True when a project-scope MCP change would write a machine-wide file, so
+/// the caller must leave the MCP configuration untouched for this scope.
+inline bool mcp_scope_requires_global(const Agent &agent, Scope scope) {
+    return agent.mcp_write_global_only && scope == Scope::Project;
+}
 
 /// Every agent we can install for, in display order.
 const std::vector<Agent> &agents();
@@ -154,11 +165,16 @@ struct Context {
     std::optional<std::filesystem::path> hermes_home;
     std::optional<std::filesystem::path> copilot_home;
     std::optional<std::filesystem::path> pi_agent_dir;
+    /// DeepSeek Harness home ($DSH_HOME, default ~/.dsh). It holds skills/ and
+    /// the machine-wide cordis.patch.yml that `xo skill install --agent dsh`
+    /// registers the MCP server in.
+    std::optional<std::filesystem::path> dsh_home;
 };
 
 /// Populates the optional env-override fields on ctx from process environment
 /// variables (XDG_CONFIG_HOME, CLAUDE_CONFIG_DIR, CODEX_HOME, OPENCODE_CONFIG,
-/// OPENCODE_CONFIG_DIR, HERMES_HOME, COPILOT_HOME, PI_CODING_AGENT_DIR).
+/// OPENCODE_CONFIG_DIR, HERMES_HOME, COPILOT_HOME, PI_CODING_AGENT_DIR,
+/// DSH_HOME).
 void populate_env_overrides(Context &ctx);
 
 /// Returns all normalized root directories that skill and MCP config writes are
@@ -215,6 +231,9 @@ struct ProbeResult {
     bool has_manifest = false;
     /// True when the Xogot skill is in the same skills folder.
     bool xogot_skill_present = false;
+    /// Non-empty when the agent discovers project skills somewhere other than
+    /// the folder xo installs into (DSH uses the nearest Git root).
+    std::string discovery_note;
 };
 
 /// Resolves the interface that `install()` will write for `existing` (matching

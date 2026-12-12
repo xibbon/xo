@@ -201,6 +201,8 @@ fs::path skill_dir(const Context &ctx, const Agent &agent, Scope scope, std::str
             base = *ctx.hermes_home / "skills";
         } else if (id == "copilot" && ctx.copilot_home) {
             base = *ctx.copilot_home / "skills";
+        } else if (id == "dsh" && ctx.dsh_home) {
+            base = *ctx.dsh_home / "skills";
         } else {
             if (ctx.home.empty()) {
                 reason = "cannot find the home folder";
@@ -362,6 +364,8 @@ const std::vector<Agent> &agents() {
          McpSchema::OpenCodeJson, McpSchema::OpenCodeJson, "opencode.json", ".config/opencode/opencode.json", false},
         {"hermes", "Hermes Agent", ".hermes/skills", ".hermes/skills", McpMode::ManualProbeable,
          McpSchema::HermesYaml, McpSchema::HermesYaml, nullptr, ".hermes/config.yaml", true},
+        {"dsh", "DeepSeek Harness", ".dsh/skills", ".dsh/skills", McpMode::Automatic, McpSchema::DshPatchYaml,
+         McpSchema::DshPatchYaml, nullptr, ".dsh/cordis.patch.yml", true, true},
     };
     return list;
 }
@@ -393,6 +397,8 @@ void populate_env_overrides(Context &ctx) {
         ctx.copilot_home = read_abs_path("COPILOT_HOME");
     if (!ctx.pi_agent_dir)
         ctx.pi_agent_dir = read_abs_path("PI_CODING_AGENT_DIR");
+    if (!ctx.dsh_home)
+        ctx.dsh_home = read_abs_path("DSH_HOME");
 }
 
 std::vector<fs::path> allowed_write_roots(const Context &ctx) {
@@ -419,6 +425,7 @@ std::vector<fs::path> allowed_write_roots(const Context &ctx) {
     push(ctx.hermes_home);
     push(ctx.copilot_home);
     push(ctx.pi_agent_dir);
+    push(ctx.dsh_home);
     return roots;
 }
 
@@ -635,6 +642,46 @@ fs::path xo_path_for(const Context &ctx, Scope scope) {
 
 std::string xo_command(const Context &ctx, Scope scope) { return command_of(xo_path_for(ctx, scope)); }
 
+namespace {
+
+// The nearest ancestor that DSH treats as its project root. DSH reads project
+// skills from <git-root>/.dsh/skills, while xo installs below the Godot project.
+std::optional<fs::path> nearest_git_root(const fs::path &start) {
+    std::error_code ec;
+    fs::path p = fs::weakly_canonical(start, ec);
+    if (ec)
+        p = start;
+    while (!p.empty()) {
+        if (fs::exists(p / ".git", ec))
+            return p;
+        const fs::path parent = p.parent_path();
+        if (parent.empty() || parent == p)
+            break;
+        p = parent;
+    }
+    return std::nullopt;
+}
+
+// DSH is the only agent whose project root is the nearest Git root, not the
+// Godot project directory that xo writes into.
+void add_dsh_discovery_note(const Context &ctx, const Agent &agent, Scope scope, ProbeResult &r) {
+    if (scope != Scope::Project || std::string(agent.id) != "dsh" || !ctx.project_root || r.directory.empty())
+        return;
+    const auto git_root = nearest_git_root(*ctx.project_root);
+    if (!git_root)
+        return;
+    std::error_code ec;
+    fs::path project = fs::weakly_canonical(*ctx.project_root, ec);
+    if (ec)
+        project = *ctx.project_root;
+    if (normalize_path(path_string(*git_root)) == normalize_path(path_string(project)))
+        return;
+    r.discovery_note = "DSH reads project skills from " + path_string(*git_root / ".dsh" / "skills") + ", not " +
+                       path_string(r.directory.parent_path()) + "; use --scope global";
+}
+
+} // namespace
+
 ProbeResult probe(const Context &ctx, const Agent &agent, Scope scope) {
     ProbeResult r;
     r.directory = skill_dir(ctx, agent, scope, r.reason);
@@ -642,6 +689,7 @@ ProbeResult probe(const Context &ctx, const Agent &agent, Scope scope) {
         r.status = Status::ScopeUnavailable;
         return r;
     }
+    add_dsh_discovery_note(ctx, agent, scope, r);
     std::error_code ec;
     r.xogot_skill_present = fs::is_regular_file(r.directory.parent_path() / kXogotSkillId / kEntryFile, ec);
     const bool is_dir = fs::is_directory(r.directory, ec);

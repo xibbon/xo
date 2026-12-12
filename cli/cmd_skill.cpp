@@ -158,6 +158,10 @@ json row_json(const skills::Agent &agent, skills::Scope scope, const skills::Pro
         detail = "the folder has changes that xo did not make";
     if (r.xogot_skill_present)
         detail += std::string(detail.empty() ? "" : "; ") + "the Xogot skill is also installed here";
+    if (!r.discovery_note.empty())
+        detail += std::string(detail.empty() ? "" : "; ") + r.discovery_note;
+    if (skills::mcp_scope_requires_global(agent, scope) && !mcp.error.empty())
+        detail += std::string(detail.empty() ? "" : "; ") + mcp.error;
 
     const std::string mcp_status = mcp_error.empty() ? mcp_config::status_name(mcp.status) : "write_error";
     const std::string mcp_detail = mcp_error.empty() ? mcp_detail_text(mcp, mcp_note) : mcp_error;
@@ -217,7 +221,8 @@ void run_install(const SkillArgs &args) {
         // Preflight automatic MCP config files for parse errors before mutating any agent.
         const skills::Interface eff_iface = skills::effective_install_interface(ctx, t.state);
         if (!args.no_mcp_config && eff_iface == skills::Interface::Mcp &&
-            t.agent->mcp_mode == skills::McpMode::Automatic) {
+            t.agent->mcp_mode == skills::McpMode::Automatic &&
+            !skills::mcp_scope_requires_global(*t.agent, scope)) {
             const auto mr = mcp_config::probe(ctx, *t.agent, scope);
             if (mr.status == mcp_config::Status::ParseError) {
                 throw XoError(std::string(t.agent->id) + ": cannot edit " + mr.display_path + " (" + mr.error +
@@ -244,7 +249,11 @@ void run_install(const SkillArgs &args) {
             mcp_res = mcp_config::probe(ctx, *t.agent, scope);
             mcp_note = "skipped (--no-mcp-config)";
         } else if (t.agent->mcp_mode == skills::McpMode::Automatic) {
-            if (installed.installed_interface == skills::Interface::Mcp) {
+            if (skills::mcp_scope_requires_global(*t.agent, scope)) {
+                // A project install must not write a machine-wide MCP file.
+                mcp_res = mcp_config::probe(ctx, *t.agent, scope);
+                mcp_note = "skipped: MCP configuration is machine-wide; use --scope global";
+            } else if (installed.installed_interface == skills::Interface::Mcp) {
                 try {
                     mcp_res = mcp_config::register_server(ctx, *t.agent, scope);
                 } catch (const std::exception &e) {
@@ -312,7 +321,11 @@ void run_remove(const SkillArgs &args) {
             mcp_res = mcp_config::probe(ctx, *t.agent, scope);
             mcp_note = "skipped (--no-mcp-config)";
         } else if (skills::is_known_mcp_install(t.state) && t.agent->mcp_mode == skills::McpMode::Automatic) {
-            if (mcp_config::shares_config_with_other_installed_mcp(ctx, *t.agent, scope)) {
+            if (skills::mcp_scope_requires_global(*t.agent, scope)) {
+                // The row is machine-wide; removing a project skill must not delete it.
+                mcp_res = mcp_config::probe(ctx, *t.agent, scope);
+                mcp_note = "not changed: MCP configuration is machine-wide; use --scope global";
+            } else if (mcp_config::shares_config_with_other_installed_mcp(ctx, *t.agent, scope)) {
                 mcp_res = mcp_config::probe(ctx, *t.agent, scope);
                 mcp_note = "kept in " + mcp_res.display_path + " (shared with another MCP agent)";
             } else {
@@ -354,6 +367,11 @@ void run_mcp_setup(const McpSetupArgs &args) {
         throw XoError(std::string(agent->name) + " supports project-scoped MCP config only; pass --scope project",
                       exit_code::Usage);
     }
+    if (agent && skills::mcp_scope_requires_global(*agent, scope)) {
+        throw XoError(std::string(agent->name) +
+                          " registers MCP servers in its machine-wide user patch; pass --scope global",
+                      exit_code::Usage);
+    }
 
     const auto g = mcp_config::setup_guidance(ctx, agent, scope);
     json j = {{"client", g.client_id},
@@ -365,7 +383,8 @@ void run_mcp_setup(const McpSetupArgs &args) {
               {"snippet", g.snippet},
               {"project_trust_note", g.project_trust_note},
               {"platform_specific_path_note", g.platform_specific_path_note},
-              {"local_path_note", g.local_path_note}};
+              {"local_path_note", g.local_path_note},
+              {"restart_note", g.restart_note}};
 
     if (options().format() == OutputFormat::Json) {
         print_json(j);
@@ -388,6 +407,9 @@ void run_mcp_setup(const McpSetupArgs &args) {
                      "for a cross-platform bare \"xo\" entry.\n";
     if (g.local_path_note)
         std::cout << "Note: This entry uses a machine-local absolute path; avoid committing it to a shared repo.\n";
+    if (g.restart_note)
+        std::cout << "Note: Restart the client unless hot reload is enabled; with dsh-hmr on, "
+                     "the patch files are watched.\n";
 }
 
 void run_mcp_remove(const SkillArgs &args) {
@@ -403,6 +425,9 @@ void run_mcp_remove(const SkillArgs &args) {
         if (t.agent->mcp_mode != skills::McpMode::Automatic) {
             mcp_res = mcp_config::probe(ctx, *t.agent, scope);
             mcp_note = "manual MCP config; remove the godot-xo entry manually";
+        } else if (skills::mcp_scope_requires_global(*t.agent, scope)) {
+            mcp_res = mcp_config::probe(ctx, *t.agent, scope);
+            mcp_note = "skipped: MCP configuration is machine-wide; use --scope global";
         } else {
             try {
                 mcp_res = mcp_config::unregister_server(ctx, *t.agent, scope);

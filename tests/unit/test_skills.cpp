@@ -684,18 +684,20 @@ TEST_CASE("interface cli vs mcp renders conditional sections and prunes cli-only
 
 TEST_CASE("skill_dir honors agent env overrides and allowed_write_roots includes them") {
     Fixture f;
-    TempDir xdg, claude_cfg, codex_h, hermes_h, pi_dir;
+    TempDir xdg, claude_cfg, codex_h, hermes_h, pi_dir, dsh_h;
     f.ctx.xdg_config_home = xdg.path;
     f.ctx.claude_config_dir = claude_cfg.path;
     f.ctx.codex_home = codex_h.path;
     f.ctx.hermes_home = hermes_h.path;
     f.ctx.pi_agent_dir = pi_dir.path;
+    f.ctx.dsh_home = dsh_h.path;
 
     const auto &opencode = *find_agent("opencode");
     const auto &claude = *find_agent("claude");
     const auto &codex = *find_agent("codex");
     const auto &hermes = *find_agent("hermes");
     const auto &pi = *find_agent("pi");
+    const auto &dsh = *find_agent("dsh");
 
     CHECK(probe(f.ctx, opencode, Scope::Global).directory == xdg.path / "opencode" / "skills" / "godot-xo");
     CHECK(probe(f.ctx, claude, Scope::Global).directory == claude_cfg.path / "skills" / "godot-xo");
@@ -703,14 +705,15 @@ TEST_CASE("skill_dir honors agent env overrides and allowed_write_roots includes
     CHECK(probe(f.ctx, codex, Scope::Global).directory == f.ctx.home / ".agents" / "skills" / "godot-xo");
     CHECK(probe(f.ctx, hermes, Scope::Global).directory == hermes_h.path / "skills" / "godot-xo");
     CHECK(probe(f.ctx, pi, Scope::Global).directory == pi_dir.path / "skills" / "godot-xo");
+    CHECK(probe(f.ctx, dsh, Scope::Global).directory == dsh_h.path / "skills" / "godot-xo");
 
     // Installing OpenCode global skill into XDG_CONFIG_HOME outside $HOME succeeds (not refused by allowed-roots guard!).
     auto res = install(f.ctx, opencode, Scope::Global);
     CHECK(res.status == Status::Current);
     CHECK(fs::is_regular_file(xdg.path / "opencode" / "skills" / "godot-xo" / "SKILL.md"));
 
-    // All 10 agents have MCP metadata populated.
-    CHECK(agents().size() == 10);
+    // All 11 agents have MCP metadata populated.
+    CHECK(agents().size() == 11);
     for (const auto &a : agents()) {
         CHECK(a.mcp_mode != McpMode::Unsupported);
     }
@@ -761,4 +764,23 @@ TEST_CASE("skill_dir honors agent env overrides and allowed_write_roots includes
     } catch (const SkillError &e) {
         CHECK(std::string(e.what()).find("filesystem root") != std::string::npos);
     }
+}
+
+TEST_CASE("dsh project skill reports when DSH would read a different Git root") {
+    Fixture f;
+    const Agent &dsh = *find_agent("dsh");
+
+    // DSH reads <git-root>/.dsh/skills. The Godot project below the Git root
+    // would be invisible, so probe carries a warning for `skill list`.
+    fs::create_directories(f.tmp.path / ".git");
+    const auto below = probe(f.ctx, dsh, Scope::Project);
+    CHECK(below.status == Status::NotInstalled);
+    CHECK(below.discovery_note.find(path_string(f.tmp.path / ".dsh" / "skills")) != std::string::npos);
+    CHECK(below.discovery_note.find("--scope global") != std::string::npos);
+    CHECK(probe(f.ctx, dsh, Scope::Global).discovery_note.empty());
+
+    // When the Godot project is the Git root, DSH reads the installed folder.
+    fs::remove_all(f.tmp.path / ".git");
+    fs::create_directories(*f.ctx.project_root / ".git");
+    CHECK(probe(f.ctx, dsh, Scope::Project).discovery_note.empty());
 }

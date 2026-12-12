@@ -64,8 +64,9 @@ void remember_manual_mcp_managed(const std::string &key, bool managed);
 
 /// Stored shell config-directory override env vars (XDG_CONFIG_HOME,
 /// CLAUDE_CONFIG_DIR, CODEX_HOME, OPENCODE_CONFIG, OPENCODE_CONFIG_DIR,
-/// HERMES_HOME, COPILOT_HOME, PI_CODING_AGENT_DIR) captured when the CLI ran,
-/// so Finder/Dock Godot editor launches match the user's shell environment.
+/// HERMES_HOME, COPILOT_HOME, PI_CODING_AGENT_DIR, DSH_HOME) captured when the
+/// CLI ran, so Finder/Dock Godot editor launches match the user's shell
+/// environment.
 std::map<std::string, std::filesystem::path> stored_env_overrides();
 
 } // namespace xo

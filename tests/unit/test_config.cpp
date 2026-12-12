@@ -56,6 +56,7 @@ struct CleanAgentEnv {
     static constexpr const char *kVars[] = {
         "XDG_CONFIG_HOME",     "CLAUDE_CONFIG_DIR", "CODEX_HOME",   "OPENCODE_CONFIG",
         "OPENCODE_CONFIG_DIR", "HERMES_HOME",       "COPILOT_HOME", "PI_CODING_AGENT_DIR",
+        "DSH_HOME",
     };
     std::vector<std::pair<const char *, std::string>> saved;
     CleanAgentEnv() {

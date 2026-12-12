@@ -597,6 +597,21 @@ ResolvedConfig resolve_agent_config(const skills::Context &ctx, const skills::Ag
         out.unavailable_reason = std::string(agent.name) + " does not support MCP configuration";
         return out;
     }
+    if (skills::mcp_scope_requires_global(agent, scope)) {
+        // The scope is unavailable, so config_path stays empty; display_path
+        // still names the machine-wide file for diagnostics. DSH is the only
+        // agent with a home-directory override on this path.
+        if (std::string(agent.id) == "dsh" && ctx.dsh_home) {
+            out.display_path =
+                make_display_path(ctx, *ctx.dsh_home / "cordis.patch.yml", skills::Scope::Global);
+        } else if (!ctx.home.empty() && agent.global_mcp_path) {
+            out.display_path =
+                make_display_path(ctx, ctx.home / u8path(agent.global_mcp_path), skills::Scope::Global);
+        }
+        out.unavailable_reason = std::string(agent.name) +
+                                 " registers MCP servers in its machine-wide user patch; pass --scope global";
+        return out;
+    }
 
     const skills::Scope eff_scope = agent.global_only_mcp ? skills::Scope::Global : scope;
     out.effective_scope = eff_scope;
@@ -658,6 +673,10 @@ ResolvedConfig resolve_agent_config(const skills::Context &ctx, const skills::Ag
         out.path = *ctx.copilot_home / "mcp-config.json";
     } else if (id == "pi" && ctx.pi_agent_dir) {
         out.path = *ctx.pi_agent_dir / "mcp.json";
+    } else if (id == "dsh" && ctx.dsh_home) {
+        // The machine-wide user patch layer. It applies to every DSH profile
+        // and outranks the per-profile layer, so one registration serves them all.
+        out.path = *ctx.dsh_home / "cordis.patch.yml";
     } else {
         if (ctx.home.empty()) {
             out.unavailable_reason = "cannot find the home folder";
@@ -2967,6 +2986,739 @@ ClassifiedEntry probe_yaml_hermes(const skills::Context &ctx, skills::Scope effe
     return out;
 }
 
+// ---------------------------------------------------------------------------
+// DeepSeek Harness YAML patch ($DSH_HOME/cordis.patch.yml)
+//
+// The file is the machine-wide user patch layer: a top-level YAML list of
+// loader patches. xo owns one inserted row:
+//
+//   - insert:
+//       - id: mcp-godot-xo
+//         name: '@deepseek-ai/dsh-mcp-client'
+//         config:
+//           serverName: godot-xo
+//           transport: stdio
+//           command: 'xo'
+//           args:
+//             - mcp
+//
+// The probe reads only that row and the editor splices only its lines, so
+// comments, sibling patches, and custom variants stay untouched.
+
+inline constexpr const char *kDshRowId = "mcp-godot-xo";
+inline constexpr const char *kDshClientPackage = "@deepseek-ai/dsh-mcp-client";
+
+struct DshRowLocation {
+    bool found = false;
+    size_t start = 0;
+    size_t end = 0;
+    size_t dash_indent = 0;
+    size_t key_indent = 0;
+    size_t command_line = std::string::npos;
+};
+
+struct DshProbeOutcome {
+    bool parse_error = false;
+    bool empty_flow = false;
+    std::string parse_message;
+    ClassifiedEntry entry;
+    DshRowLocation row;
+};
+
+std::string escape_yaml_single(const std::string &s) {
+    std::string out;
+    for (char c : s) {
+        if (c == '\'')
+            out += "''";
+        else
+            out += c;
+    }
+    return out;
+}
+
+std::string yaml_single_quote(const std::string &s) { return "'" + escape_yaml_single(s) + "'"; }
+
+bool yaml_indent_of(const std::string &line, size_t &indent) {
+    indent = 0;
+    for (char c : line) {
+        if (c == ' ')
+            ++indent;
+        else if (c == '\t')
+            return false; // a tab cannot be YAML indentation
+        else
+            break;
+    }
+    return true;
+}
+
+// Splits `key: value` outside quotes. The value keeps its comments; callers
+// pass it through unquote_yaml_scalar().
+bool yaml_split_key(const std::string &t, std::string &key, std::string &value) {
+    bool in_d = false, in_s = false;
+    for (size_t i = 0; i < t.size(); ++i) {
+        const char c = t[i];
+        if (in_d) {
+            if (c == '\\' && i + 1 < t.size())
+                ++i;
+            else if (c == '"')
+                in_d = false;
+        } else if (in_s) {
+            if (c == '\'') {
+                if (i + 1 < t.size() && t[i + 1] == '\'')
+                    ++i;
+                else
+                    in_s = false;
+            }
+        } else if (c == '"') {
+            in_d = true;
+        } else if (c == '\'') {
+            in_s = true;
+        } else if (c == '#') {
+            break;
+        } else if (c == ':' && (i + 1 == t.size() || t[i + 1] == ' ' || t[i + 1] == '\t')) {
+            key = unquote_yaml_scalar(t.substr(0, i));
+            value = trim_ws(t.substr(i + 1));
+            return !key.empty();
+        }
+    }
+    return false;
+}
+
+// Parses `[a, 'b']` or `[]`. Bare items are accepted, matching the Hermes
+// reader. Returns false for a malformed flow sequence.
+bool parse_yaml_flow_args(const std::string &raw, std::vector<std::string> &args) {
+    const std::string v = strip_yaml_comment(raw);
+    if (v.size() < 2 || v.front() != '[' || v.back() != ']')
+        return false;
+    std::string body = v.substr(1, v.size() - 2);
+    bool in_d = false, in_s = false;
+    std::string item;
+    auto flush = [&]() {
+        // Preserve an explicitly quoted empty item (`''` or `""`): it makes the
+        // argument list differ from the managed [mcp]. A trailing comma leaves
+        // the raw item empty, so it adds nothing.
+        if (!trim_ws(item).empty())
+            args.push_back(unquote_yaml_scalar(item));
+        item.clear();
+    };
+    for (size_t i = 0; i < body.size(); ++i) {
+        const char c = body[i];
+        if (in_d) {
+            item += c;
+            if (c == '\\' && i + 1 < body.size()) {
+                item += body[++i];
+            } else if (c == '"') {
+                in_d = false;
+            }
+        } else if (in_s) {
+            item += c;
+            if (c == '\'') {
+                if (i + 1 < body.size() && body[i + 1] == '\'') {
+                    item += body[++i];
+                } else {
+                    in_s = false;
+                }
+            }
+        } else if (c == '"') {
+            in_d = true;
+            item += c;
+        } else if (c == '\'') {
+            in_s = true;
+            item += c;
+        } else if (c == ',') {
+            flush();
+        } else {
+            item += c;
+        }
+    }
+    if (in_d || in_s)
+        return false;
+    flush();
+    return true;
+}
+
+// The key column of a sequence item. The item may put its first key on the
+// dash line (`- id: ...`) or start with a bare dash (`-`).
+std::optional<size_t> dsh_row_key_indent(const std::vector<std::string> &lines, size_t start, size_t dash_indent) {
+    const std::string &line = lines[start];
+    size_t pos = dash_indent + 1;
+    while (pos < line.size() && line[pos] == ' ')
+        ++pos;
+    if (pos < line.size() && line[pos] != '#')
+        return pos;
+    for (size_t i = start + 1; i < lines.size(); ++i) {
+        const std::string t = trim_ws(lines[i]);
+        if (t.empty() || t.front() == '#')
+            continue;
+        size_t ind = 0;
+        if (!yaml_indent_of(lines[i], ind) || ind <= dash_indent)
+            return std::nullopt;
+        return ind;
+    }
+    return std::nullopt;
+}
+
+// One past the last line of a sequence item: every deeper line, including its
+// indented comments. A blank line does not end the block; a shallower line does.
+size_t dsh_row_end(const std::vector<std::string> &lines, size_t start, size_t dash_indent) {
+    size_t last = start;
+    for (size_t i = start + 1; i < lines.size(); ++i) {
+        const std::string t = trim_ws(lines[i]);
+        if (t.empty())
+            continue;
+        size_t ind = 0;
+        if (!yaml_indent_of(lines[i], ind))
+            break;
+        if (t.front() == '#' && ind <= dash_indent)
+            break;
+        if (ind <= dash_indent)
+            break;
+        last = i;
+    }
+    return last + 1;
+}
+
+// The value of the row's `id` key. The key may be anywhere among the item's
+// direct keys, not only first on the dash line.
+std::optional<std::string> dsh_row_id(const std::vector<std::string> &lines, size_t start, size_t end,
+                                      size_t key_indent) {
+    for (size_t k = start; k < end; ++k) {
+        const std::string t = trim_ws(lines[k]);
+        if (t.empty() || t.front() == '#')
+            continue;
+        size_t ind = 0;
+        if (!yaml_indent_of(lines[k], ind))
+            continue;
+        std::string content;
+        if (k == start) {
+            if (key_indent >= lines[k].size())
+                continue;
+            content = lines[k].substr(key_indent);
+        } else {
+            if (ind != key_indent)
+                continue;
+            content = lines[k].substr(ind);
+        }
+        std::string key, value;
+        if (!yaml_split_key(content, key, value))
+            continue;
+        if (key == "id")
+            return unquote_yaml_scalar(value);
+    }
+    return std::nullopt;
+}
+
+// The line that introduces the list holding this item when that list is an
+// `insert:` value. A sequence-item wrapper (`- insert:`) is accepted directly;
+// a mapping key must be a direct key of a sequence-item patch, not a nested
+// plugin config key that happens to be named insert.
+std::optional<size_t> dsh_insert_parent(const std::vector<std::string> &lines, size_t start, size_t dash_indent) {
+    for (size_t k = start; k-- > 0;) {
+        const std::string t = trim_ws(lines[k]);
+        if (t.empty() || t.front() == '#')
+            continue;
+        size_t ind = 0;
+        if (!yaml_indent_of(lines[k], ind))
+            return std::nullopt;
+        if (ind >= dash_indent)
+            continue;
+        const std::string parent = strip_yaml_comment(t);
+        if (parent == "- insert:")
+            return k;
+        if (parent != "insert:")
+            return std::nullopt;
+        for (size_t j = k; j-- > 0;) {
+            const std::string p = trim_ws(lines[j]);
+            if (p.empty() || p.front() == '#')
+                continue;
+            size_t pind = 0;
+            if (!yaml_indent_of(lines[j], pind))
+                return std::nullopt;
+            if (pind >= ind)
+                continue;
+            if (p[0] != '-' || (p.size() > 1 && p[1] != ' '))
+                return std::nullopt;
+            const auto key_indent = dsh_row_key_indent(lines, j, pind);
+            if (!key_indent || *key_indent != ind)
+                return std::nullopt;
+            return k;
+        }
+        return std::nullopt;
+    }
+    return std::nullopt;
+}
+
+DshProbeOutcome probe_dsh_yaml(const skills::Context &ctx, skills::Scope effective_scope, const std::string &raw) {
+    DshProbeOutcome out;
+    std::string bom;
+    const std::string text = strip_bom(raw, bom);
+    const auto lines = split_lines_lf(text);
+
+    bool saw_content = false;
+    bool saw_empty_flow = false;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string t = trim_ws(lines[i]);
+        if (t.empty() || t.front() == '#')
+            continue;
+        size_t ind = 0;
+        if (!yaml_indent_of(lines[i], ind)) {
+            out.parse_error = true;
+            out.parse_message = "tab used for indentation near line " + std::to_string(i + 1);
+            return out;
+        }
+        const std::string marker = strip_yaml_comment(t);
+        if (!saw_content && ind == 0 && marker == "---")
+            continue;
+        if (!saw_content) {
+            saw_content = true;
+            if (marker == "[]") {
+                saw_empty_flow = true;
+                continue;
+            }
+            if (ind != 0 || t[0] != '-' || (t.size() > 1 && t[1] != ' ')) {
+                out.parse_error = true;
+                out.parse_message = "expected a top-level YAML list of loader patches starting at column 0 near line " +
+                                    std::to_string(i + 1);
+                return out;
+            }
+        }
+        if (saw_content && ind == 0 && marker == "...") {
+            out.parse_error = true;
+            out.parse_message = "the document end marker ... is not supported near line " + std::to_string(i + 1);
+            return out;
+        }
+        if (saw_empty_flow && marker != "[]") {
+            out.parse_error = true;
+            out.parse_message = "the empty list [] cannot share the patch file with other entries";
+            return out;
+        }
+    }
+    out.empty_flow = saw_empty_flow;
+    if (!saw_content || saw_empty_flow)
+        return out;
+
+    // Find a row inserted by `insert:` whose direct `id` key is ours.
+    std::optional<size_t> row_start;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string t = trim_ws(lines[i]);
+        if (t.empty() || t.front() == '#' || t == "---")
+            continue;
+        size_t ind = 0;
+        if (!yaml_indent_of(lines[i], ind))
+            continue; // reported above
+        if (t[0] != '-' || (t.size() > 1 && t[1] != ' '))
+            continue;
+        const auto key_indent = dsh_row_key_indent(lines, i, ind);
+        if (!key_indent)
+            continue;
+        const size_t end = dsh_row_end(lines, i, ind);
+        const auto id = dsh_row_id(lines, i, end, *key_indent);
+        if (!id || *id != kDshRowId)
+            continue;
+        if (!dsh_insert_parent(lines, i, ind))
+            continue;
+        if (row_start) {
+            out.parse_error = true;
+            out.parse_message = std::string("duplicate ") + kDshRowId + " entries near line " + std::to_string(i + 1);
+            return out;
+        }
+        row_start = i;
+        out.row.found = true;
+        out.row.start = i;
+        out.row.end = end;
+        out.row.dash_indent = ind;
+        out.row.key_indent = *key_indent;
+    }
+    if (!row_start)
+        return out;
+
+    // Read the row's own keys and the keys of its `config` mapping.
+    std::map<std::string, std::string> row_kv;
+    std::map<std::string, std::string> config_kv;
+    std::vector<std::string> args;
+    bool config_flow = false;
+    bool extra_key = false;
+    bool args_malformed = false;
+
+    std::optional<size_t> config_indent;
+    std::optional<size_t> args_indent;
+    std::string current_row_key;
+    std::string current_config_key;
+    bool in_config = false;
+
+    auto record_row_key = [&](size_t line_no, const std::string &key, const std::string &value) -> bool {
+        if (!row_kv.emplace(key, value).second) {
+            out.parse_error = true;
+            out.parse_message = "duplicate row key '" + key + "' near line " + std::to_string(line_no + 1);
+            return false;
+        }
+        if (key != "id" && key != "name" && key != "config")
+            extra_key = true;
+        current_row_key = key;
+        if (key == "config") {
+            const std::string v = strip_yaml_comment(value);
+            if (!v.empty() && v.front() == '{')
+                config_flow = true;
+        }
+        return true;
+    };
+    auto record_config_key = [&](size_t line_no, const std::string &key, const std::string &value) -> bool {
+        if (!config_kv.emplace(key, value).second) {
+            out.parse_error = true;
+            out.parse_message = "duplicate config key '" + key + "' near line " + std::to_string(line_no + 1);
+            return false;
+        }
+        if (key != "serverName" && key != "transport" && key != "command" && key != "args")
+            extra_key = true;
+        current_config_key = key;
+        if (key == "command")
+            out.row.command_line = line_no;
+        return true;
+    };
+
+    for (size_t k = *row_start; k < out.row.end; ++k) {
+        const std::string t = trim_ws(lines[k]);
+        if (t.empty() || t.front() == '#')
+            continue;
+        size_t ind = 0;
+        if (!yaml_indent_of(lines[k], ind))
+            continue;
+        const size_t pos = lines[k].find_first_not_of(' ');
+        const std::string content = pos == std::string::npos ? std::string() : lines[k].substr(pos);
+        std::string key, value;
+        if (k == *row_start) {
+            const std::string after_dash = trim_ws(content.substr(1));
+            if (after_dash.empty() || after_dash.front() == '#') {
+                in_config = false;
+                continue;
+            }
+            if (!yaml_split_key(after_dash, key, value)) {
+                out.parse_error = true;
+                out.parse_message = "malformed " + std::string(kDshRowId) + " row";
+                return out;
+            }
+            if (!record_row_key(k, key, value))
+                return out;
+            in_config = false;
+            continue;
+        }
+        if (ind == out.row.key_indent) {
+            if (!yaml_split_key(content, key, value))
+                continue;
+            if (!record_row_key(k, key, value))
+                return out;
+            in_config = (key == "config");
+            config_indent.reset();
+            args_indent.reset();
+            current_config_key.clear();
+            continue;
+        }
+        if (ind > out.row.key_indent && in_config) {
+            if (!config_indent)
+                config_indent = ind;
+            if (ind == *config_indent) {
+                if (!yaml_split_key(content, key, value))
+                    continue;
+                if (!record_config_key(k, key, value))
+                    return out;
+                args_indent.reset();
+                continue;
+            }
+            if (ind > *config_indent && current_config_key == "args") {
+                if (!args_indent)
+                    args_indent = ind;
+                if (ind == *args_indent && t.size() >= 2 && t[0] == '-' && t[1] == ' ') {
+                    args.push_back(unquote_yaml_scalar(t.substr(2)));
+                } else {
+                    extra_key = true;
+                }
+                continue;
+            }
+        }
+        // Any other nesting belongs to an unknown row key or config key.
+        extra_key = true;
+    }
+
+    if (config_flow) {
+        // A flow mapping config is a custom variant; leave it alone.
+        extra_key = true;
+    }
+
+    const bool has_command = config_kv.count("command") != 0;
+    const std::string command = has_command ? unquote_yaml_scalar(config_kv["command"]) : "";
+    const std::string server_name = config_kv.count("serverName") ? unquote_yaml_scalar(config_kv["serverName"]) : "";
+    const std::string transport = config_kv.count("transport") ? unquote_yaml_scalar(config_kv["transport"]) : "";
+
+    if (config_kv.count("args")) {
+        const std::string raw_args = config_kv["args"];
+        if (!strip_yaml_comment(raw_args).empty()) {
+            args.clear();
+            if (!parse_yaml_flow_args(raw_args, args))
+                args_malformed = true;
+        }
+    }
+
+    out.entry.found = true;
+    out.entry.command = command;
+    const bool is_xo = !command.empty() && is_xo_command(ctx, effective_scope, command);
+    out.entry.runnable = is_xo && std::find(args.begin(), args.end(), "mcp") != args.end();
+
+    const auto bundled_plat = bundled_platform_of_command(command);
+    const bool foreign_bundled = bundled_plat.has_value() && *bundled_plat != host_cli_platform();
+    const bool name_ok = row_kv.count("name") && unquote_yaml_scalar(row_kv["name"]) == kDshClientPackage;
+    const bool exact_mcp = args.size() == 1 && args[0] == "mcp";
+
+    out.entry.managed = !extra_key && !args_malformed && name_ok && server_name == kServerName &&
+                        transport == "stdio" && has_command && is_xo && !foreign_bundled && exact_mcp;
+    return out;
+}
+
+// One past the end of the YAML scalar that starts at `start`, or npos when the
+// scalar is unterminated. Used to keep a trailing comment on a command line.
+size_t yaml_scalar_end(const std::string &s, size_t start) {
+    size_t i = start;
+    if (i >= s.size())
+        return std::string::npos;
+    if (s[i] == '\'') {
+        ++i;
+        while (i < s.size()) {
+            if (s[i] == '\'') {
+                if (i + 1 < s.size() && s[i + 1] == '\'')
+                    i += 2;
+                else
+                    return i + 1;
+            } else {
+                ++i;
+            }
+        }
+        return std::string::npos;
+    }
+    if (s[i] == '"') {
+        ++i;
+        while (i < s.size()) {
+            if (s[i] == '\\' && i + 1 < s.size())
+                i += 2;
+            else if (s[i] == '"')
+                return i + 1;
+            else
+                ++i;
+        }
+        return std::string::npos;
+    }
+    if (s[i] == '#')
+        return std::string::npos;
+    // A plain scalar may contain spaces. It ends at a whitespace-preceded `#`
+    // (a comment) or at the end of the line; trailing spaces stay in the suffix.
+    size_t end = s.size();
+    for (size_t k = i; k < s.size(); ++k) {
+        if (s[k] == '#' && (k == 0 || std::isspace(static_cast<unsigned char>(s[k - 1])))) {
+            end = k;
+            break;
+        }
+    }
+    while (end > i && std::isspace(static_cast<unsigned char>(s[end - 1])))
+        --end;
+    return end;
+}
+
+std::string format_dsh_snippet(const std::string &command) {
+    return std::string("- insert:\n"
+                       "    - id: ") +
+           kDshRowId + "\n"
+                       "      name: " +
+           yaml_single_quote(kDshClientPackage) + "\n"
+           "      config:\n"
+           "        serverName: " + kServerName + "\n"
+           "        transport: stdio\n"
+           "        command: " +
+           yaml_single_quote(command) + "\n"
+           "        args:\n"
+           "          - mcp";
+}
+
+std::string edit_dsh_upsert(const skills::Context &ctx, skills::Scope effective_scope, const std::string &raw,
+                            const std::string &command) {
+    std::string bom;
+    const std::string text = strip_bom(raw, bom);
+    const std::string eol = dominant_eol(text);
+
+    const DshProbeOutcome probed = probe_dsh_yaml(ctx, effective_scope, raw);
+    if (probed.parse_error)
+        throw McpConfigError("cannot edit malformed YAML: " + probed.parse_message);
+
+    if (probed.row.found) {
+        if (probed.entry.managed && probed.row.command_line != std::string::npos) {
+            auto lines = split_lines_raw(text);
+            if (probed.row.command_line < lines.size()) {
+                RawLine &line = lines[probed.row.command_line];
+                const size_t colon = line.content.find(':');
+                if (colon != std::string::npos) {
+                    const std::string rhs = line.content.substr(colon + 1);
+                    size_t lead = 0;
+                    while (lead < rhs.size() && (rhs[lead] == ' ' || rhs[lead] == '\t'))
+                        ++lead;
+                    const size_t value_end = yaml_scalar_end(rhs, lead);
+                    if (value_end != std::string::npos) {
+                        line.content = line.content.substr(0, colon + 1) + rhs.substr(0, lead) +
+                                       yaml_single_quote(command) + rhs.substr(value_end);
+                    } else {
+                        line.content = line.content.substr(0, colon + 1) + " " + yaml_single_quote(command);
+                    }
+                    return bom + join_raw_lines(lines);
+                }
+            }
+        }
+        return raw;
+    }
+
+    auto lines = split_lines_raw(text);
+    // Replace an explicit empty flow sequence instead of appending after it.
+    // Only the file-level `[]` case reaches here: a shared file is a parse error.
+    if (probed.empty_flow) {
+        for (auto &line : lines) {
+            if (strip_yaml_comment(trim_ws(line.content)) == "[]") {
+                line.content.clear();
+                break;
+            }
+        }
+    }
+    std::vector<RawLine> block;
+    for (auto &line : split_lines_lf(format_dsh_snippet(command)))
+        block.push_back(RawLine{std::move(line), eol});
+
+    if (!lines.empty() && !trim_ws(lines.back().content).empty())
+        lines.push_back(RawLine{"", eol});
+    lines.insert(lines.end(), block.begin(), block.end());
+    if (!lines.empty() && lines.back().eol.empty())
+        lines.back().eol = eol;
+    return bom + join_raw_lines(lines);
+}
+
+// DSH refuses an empty home patch file (it parses as null rather than a list).
+// A removal that leaves only our row deletes the file; one that leaves comments
+// keeps them and appends the explicit empty list.
+std::string finalize_dsh_patch(const std::string &text, const std::string &eol, bool *remove_file) {
+    bool has_comment = false;
+    for (const auto &line : split_lines_lf(text)) {
+        const std::string t = trim_ws(line);
+        if (t.empty() || strip_yaml_comment(t) == "---")
+            continue;
+        if (t.front() == '#') {
+            has_comment = true;
+            continue;
+        }
+        return text;
+    }
+    if (!has_comment) {
+        // No comments or other entries remain: remove the file rather than
+        // leave an empty patch file behind. The caller may fall back to [] if
+        // the file cannot be deleted.
+        if (remove_file)
+            *remove_file = true;
+        return "[]" + eol;
+    }
+    std::string out = text;
+    if (!out.empty() && out.back() != '\n')
+        out += eol;
+    out += "[]" + eol;
+    return out;
+}
+
+std::string edit_dsh_remove(const skills::Context &ctx, skills::Scope effective_scope, const std::string &raw,
+                            bool *remove_file) {
+    std::string bom;
+    const std::string text = strip_bom(raw, bom);
+
+    const DshProbeOutcome probed = probe_dsh_yaml(ctx, effective_scope, raw);
+    if (probed.parse_error || !probed.row.found)
+        return raw;
+
+    auto lines = split_lines_raw(text);
+    size_t start = probed.row.start;
+    size_t end = probed.row.end;
+
+    // Drop one adjacent blank separator line so repeated add/remove stays clean.
+    if (start > 0 && trim_ws(lines[start - 1].content).empty())
+        --start;
+    else if (end < lines.size() && trim_ws(lines[end].content).empty())
+        ++end;
+
+    // If the row was the only child of an `- insert:` wrapper, remove the wrapper.
+    std::vector<std::string> contents;
+    contents.reserve(lines.size());
+    for (const auto &line : lines)
+        contents.push_back(line.content);
+    const std::optional<size_t> parent = dsh_insert_parent(contents, probed.row.start, probed.row.dash_indent);
+    if (parent) {
+        size_t parent_indent = 0;
+        yaml_indent_of(lines[*parent].content, parent_indent);
+        bool has_other_child = false;
+        for (size_t k = *parent + 1; k < lines.size(); ++k) {
+            if (k >= probed.row.start && k < probed.row.end)
+                continue; // the row is being removed
+            const std::string t = trim_ws(lines[k].content);
+            if (t.empty() || t.front() == '#')
+                continue;
+            size_t ind = 0;
+            if (!yaml_indent_of(lines[k].content, ind))
+                break;
+            if (ind <= parent_indent)
+                break;
+            has_other_child = true;
+            break;
+        }
+        if (!has_other_child) {
+            const std::string parent_key = strip_yaml_comment(trim_ws(lines[*parent].content));
+            if (parent_key == "- insert:") {
+                start = *parent;
+                end = dsh_row_end(contents, *parent, parent_indent);
+            } else {
+                // A mapping `insert:` key inside a patch item. DSH ignores the
+                // item's other fields (disabled, config, name, ...) while insert
+                // is present, so leaving them behind would activate them after
+                // the insert block is gone. Remove the whole patch item.
+                std::optional<size_t> item_start;
+                size_t item_indent = 0;
+                for (size_t k = *parent; k-- > 0;) {
+                    const std::string t = trim_ws(contents[k]);
+                    if (t.empty() || t.front() == '#')
+                        continue;
+                    size_t ind = 0;
+                    if (!yaml_indent_of(contents[k], ind))
+                        break;
+                    if (ind >= parent_indent)
+                        continue;
+                    if (t[0] == '-' && (t.size() == 1 || t[1] == ' ')) {
+                        item_start = k;
+                        item_indent = ind;
+                    }
+                    break;
+                }
+                if (item_start) {
+                    start = *item_start;
+                    end = dsh_row_end(contents, *item_start, item_indent);
+                } else {
+                    // Not a sequence-item patch (invalid shape); remove the key.
+                    start = *parent;
+                    end = dsh_row_end(contents, *parent, parent_indent);
+                }
+            }
+            if (start > 0 && trim_ws(lines[start - 1].content).empty())
+                --start;
+            // The block end can sit just before the blank separator that the
+            // earlier row-end adjustment had already passed.
+            if (end < lines.size() && trim_ws(lines[end].content).empty())
+                ++end;
+        }
+    }
+
+    std::vector<RawLine> out_lines;
+    out_lines.insert(out_lines.end(), lines.begin(), lines.begin() + static_cast<std::ptrdiff_t>(start));
+    out_lines.insert(out_lines.end(), lines.begin() + static_cast<std::ptrdiff_t>(end), lines.end());
+    const std::string eol = dominant_eol(text);
+    return bom + finalize_dsh_patch(join_raw_lines(out_lines), eol, remove_file);
+}
+
 ProbeResult probe_from_bytes(const skills::Context &ctx, const skills::Agent &agent, const ResolvedConfig &rc,
                              const std::optional<std::string> &contents, const std::string &read_err) {
     ProbeResult out;
@@ -3008,6 +3760,18 @@ ProbeResult probe_from_bytes(const skills::Context &ctx, const skills::Agent &ag
         const ClassifiedEntry y = probe_yaml_hermes(ctx, rc.effective_scope, *contents);
         out.command = y.command;
         out.status = status_from_classified(ctx, agent, rc.effective_scope, y, out.is_managed);
+        return out;
+    }
+
+    if (rc.schema == skills::McpSchema::DshPatchYaml) {
+        const DshProbeOutcome d = probe_dsh_yaml(ctx, rc.effective_scope, *contents);
+        if (d.parse_error) {
+            out.status = Status::ParseError;
+            out.error = d.parse_message;
+            return out;
+        }
+        out.command = d.entry.command;
+        out.status = status_from_classified(ctx, agent, rc.effective_scope, d.entry, out.is_managed);
         return out;
     }
 
@@ -3109,6 +3873,8 @@ ProbeResult register_server(const skills::Context &ctx, const skills::Agent &age
         std::string updated;
         if (rc.schema == skills::McpSchema::CodexToml)
             updated = edit_toml_upsert(ctx, rc.effective_scope, raw, cmd);
+        else if (rc.schema == skills::McpSchema::DshPatchYaml)
+            updated = edit_dsh_upsert(ctx, rc.effective_scope, raw, cmd);
         else
             updated = edit_json_upsert(raw, rc.schema, cmd);
 
@@ -3159,10 +3925,25 @@ ProbeResult unregister_server(const skills::Context &ctx, const skills::Agent &a
             return current;
 
         std::string updated;
+        bool remove_dsh_file = false;
         if (rc.schema == skills::McpSchema::CodexToml)
             updated = edit_toml_remove(ctx, rc.effective_scope, *contents);
+        else if (rc.schema == skills::McpSchema::DshPatchYaml)
+            updated = edit_dsh_remove(ctx, rc.effective_scope, *contents, &remove_dsh_file);
         else
             updated = edit_json_remove(ctx, rc.effective_scope, *contents, rc.schema);
+
+        if (remove_dsh_file) {
+            // No other entries or comments remain: remove the file instead of
+            // leaving an empty YAML document. If deletion fails, fall through
+            // and write the explicit empty list.
+            std::error_code remove_ec;
+            fs::remove(write_target, remove_ec);
+            std::error_code exists_ec;
+            const bool still_exists = fs::exists(write_target, exists_ec);
+            if (!still_exists && !exists_ec)
+                return probe_from_bytes(ctx, agent, rc, std::nullopt, "");
+        }
 
         if (write_file_atomic_checked(write_target, updated, is_global, fp_before, contents))
             return probe_from_bytes(ctx, agent, rc, updated, "");
@@ -3192,6 +3973,18 @@ SetupGuidance setup_guidance(const skills::Context &ctx, const skills::Agent *ag
     const ResolvedConfig rc = resolve_agent_config(ctx, *agent, scope);
     g.client_id = agent->id;
     g.client_name = agent->name;
+    if (skills::mcp_scope_requires_global(*agent, scope)) {
+        g.display_path = rc.display_path;
+        if (g.display_path.empty() && agent->global_mcp_path)
+            g.display_path = std::string("~/") + agent->global_mcp_path;
+        g.unavailable_reason = std::string(agent->name) +
+                               " registers MCP servers in its machine-wide user patch; use Global scope";
+        g.snippet_format = "yaml";
+        g.project_trust_note = false;
+        g.platform_specific_path_note = false;
+        g.local_path_note = false;
+        return g;
+    }
     if (eff_scope == skills::Scope::Global && !agent->global_mcp_path) {
         g.display_path = agent->project_mcp_path
                              ? (std::string("(project scope only: ") + agent->project_mcp_path + ")")
@@ -3267,6 +4060,11 @@ SetupGuidance setup_guidance(const skills::Context &ctx, const skills::Agent *ag
         g.snippet_format = "yaml";
         g.snippet = std::string("mcp_servers:\n  ") + kServerName + ":\n    command: " + json(cmd).dump() +
                     "\n    args:\n      - mcp";
+        break;
+    case skills::McpSchema::DshPatchYaml:
+        g.snippet_format = "yaml";
+        g.snippet = format_dsh_snippet(cmd);
+        g.restart_note = true;
         break;
     case skills::McpSchema::StandardJson:
     default:
