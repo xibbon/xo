@@ -52,6 +52,28 @@ def main():
         cursor = [r for r in rows if r["agent"] == "cursor" and r["scope"] == "global"]
         check("cursor has no global folder", cursor and cursor[0]["status"] == "unavailable", cursor)
 
+        # DSH MCP configuration is machine-wide. A project install (including
+        # --agent all) must only add the project skill and leave ~/.dsh alone.
+        dsh_patch = home / ".dsh" / "cordis.patch.yml"
+        r = run("skill", "install", "--agent", "all")
+        check("project --agent all adds no machine-wide DSH patch", not dsh_patch.exists(), r)
+        check("project --agent all adds the DSH skill",
+              (project / ".dsh" / "skills" / "godot-xo" / "SKILL.md").is_file(), r)
+        rows = run("skill", "list", "--scope", "project")
+        dsh_row = [x for x in rows if x["agent"] == "dsh"][0]
+        check("project dsh row explains the machine-wide MCP scope",
+              "machine-wide" in dsh_row["detail"] and dsh_row["mcp_status"] == "scope_unavailable", dsh_row)
+        proc = xo("doctor", "--path", str(project), env=env, check=False)
+        doc = json.loads(proc.stdout)
+        dsh_warn = [c for c in doc if c["check"] == "mcp:dsh:global"]
+        check("doctor asks for a global DSH MCP registration",
+              dsh_warn and "--scope global" in dsh_warn[0]["detail"], doc)
+        p = xo("skill", "mcp-setup", "--agent", "dsh", "--path", str(project), env=env, check=False)
+        check("dsh mcp-setup at project scope requires --scope global",
+              p.returncode == 64 and "--scope global" in p.stderr, p.stderr)
+        r = run("skill", "remove", "--agent", "all")
+        check("remove all in the project", all(x["status"] == "not_installed" for x in r), r)
+
         r = run("skill", "install", "--agent", "claude")
         skill = project / ".claude" / "skills" / "godot-xo"
         check("install claude in the project", r[0]["status"] == "current" and (skill / "SKILL.md").is_file(), r)
@@ -74,13 +96,13 @@ def main():
         r = run("skill", "install", "--agent", "all", "--scope", "global")
         check("all agents globally, except cursor", len(r) == 10 and all(x["status"] == "current" for x in r), r)
         check("opencode global folder", (home / ".config/opencode/skills/godot-xo/SKILL.md").is_file())
-        dsh_patch = home / ".dsh" / "cordis.patch.yml"
         check("dsh MCP row is in the home patch", dsh_patch.is_file() and "mcp-godot-xo" in dsh_patch.read_text(),
               dsh_patch)
 
         r = run("skill", "remove", "--agent", "all", "--scope", "global")
         check("remove all globally", len(r) == 10 and all(x["status"] == "not_installed" for x in r), r)
-        check("dsh MCP row is removed", "mcp-godot-xo" not in dsh_patch.read_text(), dsh_patch)
+        check("dsh MCP row is removed",
+              not dsh_patch.exists() or "mcp-godot-xo" not in dsh_patch.read_text(), dsh_patch)
 
         r = run("skill", "install", "--agent", "dsh", "--scope", "global")
         check("install dsh globally", r[0]["status"] == "current"
@@ -88,12 +110,25 @@ def main():
         patch_text = dsh_patch.read_text()
         check("dsh patch holds an insert row", "- insert:" in patch_text and "serverName: godot-xo" in patch_text,
               patch_text)
-        g = run("skill", "mcp-setup", "--agent", "dsh")
+        g = run("skill", "mcp-setup", "--agent", "dsh", "--scope", "global")
         check("dsh setup guidance is YAML with a restart note",
               g["snippet_format"] == "yaml" and "- insert:" in g["snippet"] and g["restart_note"], g)
+
+        # A project-scope skill install/remove must leave the global row alone.
+        r = run("skill", "install", "--agent", "dsh")
+        check("project dsh install keeps the global MCP row",
+              dsh_patch.is_file() and "mcp-godot-xo" in dsh_patch.read_text(), r)
+        r = run("skill", "remove", "--agent", "dsh")
+        check("project dsh remove keeps the global MCP row",
+              dsh_patch.is_file() and "mcp-godot-xo" in dsh_patch.read_text(), r)
+        p = xo("skill", "mcp-remove", "--agent", "dsh", "--path", str(project), env=env, check=False)
+        check("project dsh mcp-remove leaves the global MCP row",
+              p.returncode == 0 and dsh_patch.is_file() and "mcp-godot-xo" in dsh_patch.read_text(),
+              (p.stdout, p.stderr))
+
         r = run("skill", "remove", "--agent", "dsh", "--scope", "global")
         check("remove dsh globally", r[0]["status"] == "not_installed"
-              and "mcp-godot-xo" not in dsh_patch.read_text(), r)
+              and (not dsh_patch.exists() or "mcp-godot-xo" not in dsh_patch.read_text()), r)
 
         r = run("skill", "remove", "--agent", "claude")
         check("remove claude", r[0]["status"] == "not_installed" and not skill.exists(), r)

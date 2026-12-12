@@ -765,3 +765,22 @@ TEST_CASE("skill_dir honors agent env overrides and allowed_write_roots includes
         CHECK(std::string(e.what()).find("filesystem root") != std::string::npos);
     }
 }
+
+TEST_CASE("dsh project skill reports when DSH would read a different Git root") {
+    Fixture f;
+    const Agent &dsh = *find_agent("dsh");
+
+    // DSH reads <git-root>/.dsh/skills. The Godot project below the Git root
+    // would be invisible, so probe carries a warning for `skill list`.
+    fs::create_directories(f.tmp.path / ".git");
+    const auto below = probe(f.ctx, dsh, Scope::Project);
+    CHECK(below.status == Status::NotInstalled);
+    CHECK(below.discovery_note.find(path_string(f.tmp.path / ".dsh" / "skills")) != std::string::npos);
+    CHECK(below.discovery_note.find("--scope global") != std::string::npos);
+    CHECK(probe(f.ctx, dsh, Scope::Global).discovery_note.empty());
+
+    // When the Godot project is the Git root, DSH reads the installed folder.
+    fs::remove_all(f.tmp.path / ".git");
+    fs::create_directories(*f.ctx.project_root / ".git");
+    CHECK(probe(f.ctx, dsh, Scope::Project).discovery_note.empty());
+}

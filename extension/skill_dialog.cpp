@@ -391,7 +391,7 @@ void XoMcpSetupDialog::populate_for_selection() {
     if (g.local_path_note)
         notes += "This entry uses a machine-local absolute path; avoid committing it to a shared repository.\n";
     if (g.restart_note)
-        notes += "Restart the client after adding this entry; it reads the file only at startup.\n";
+        notes += "Restart the client unless hot reload is enabled.\n";
     notes += "Automatic MCP registration targets agents running on the same OS as the Godot editor.";
     notes_label_->set_text(to_godot(notes));
     notes_label_->set_visible(true);
@@ -964,10 +964,14 @@ void XoSkillDialog::refresh() {
             row.primary = PrimaryAction::Install;
             btn_label = "Install";
             if (new_iface == skills::Interface::Mcp) {
-                if (row.agent->mcp_mode == skills::McpMode::Automatic)
-                    text = "Adds a skill and edits " + file_disp;
-                else
+                if (row.agent->mcp_mode == skills::McpMode::Automatic) {
+                    if (skills::mcp_scope_requires_global(*row.agent, current_scope))
+                        text = "Adds a skill. Register MCP at Global scope.";
+                    else
+                        text = "Adds a skill and edits " + file_disp;
+                } else {
                     text = "Adds a skill. You add the MCP server.";
+                }
             } else {
                 text = "Adds a skill";
             }
@@ -1050,10 +1054,16 @@ void XoSkillDialog::refresh() {
 
         if (sr.xogot_skill_present)
             text += " (Xogot skill is also here)";
+        if (!sr.discovery_note.empty())
+            text += " DSH reads a different project folder; use Global scope.";
+
+        std::string tooltip = path_string(sr.directory);
+        if (!sr.discovery_note.empty())
+            tooltip += "\n" + sr.discovery_note;
 
         apply_icon(row.icon, icon_name, icon_color);
         row.status->set_text(to_godot(text));
-        row.status->set_tooltip_text(to_godot(path_string(sr.directory)));
+        row.status->set_tooltip_text(to_godot(tooltip));
 
         row.action->set_visible(row.primary != PrimaryAction::None);
         row.action->set_text(btn_label);
@@ -1291,7 +1301,12 @@ void XoSkillDialog::perform_install(int row, std::optional<skills::Interface> ex
                           " skill for " + r.agent->name + ".";
 
         if (r.agent->mcp_mode == skills::McpMode::Automatic) {
-            if (result.installed_interface == skills::Interface::Mcp) {
+            if (skills::mcp_scope_requires_global(*r.agent, sc)) {
+                if (result.installed_interface == skills::Interface::Mcp)
+                    msg += " MCP registration is machine-wide; switch to Global scope to register it.";
+                else if (was_installed_mcp)
+                    msg += " Left the machine-wide MCP entry unchanged.";
+            } else if (result.installed_interface == skills::Interface::Mcp) {
                 const auto m = mcp_config::register_server(ctx, *r.agent, sc);
                 if (m.status == mcp_config::Status::RegisteredCurrent)
                     msg += " Server registered in " + m.display_path + ".";
@@ -1326,6 +1341,10 @@ void XoSkillDialog::perform_install(int row, std::optional<skills::Interface> ex
 void XoSkillDialog::perform_register_mcp(int row) {
     const Row &r = rows_[row];
     const skills::Scope sc = scope();
+    if (skills::mcp_scope_requires_global(*r.agent, sc)) {
+        show_error("MCP registration is machine-wide; switch to Global scope.");
+        return;
+    }
     try {
         const auto m = mcp_config::register_server(context(), *r.agent, sc);
         if (m.status == mcp_config::Status::RegisteredCurrent)
@@ -1343,6 +1362,10 @@ void XoSkillDialog::perform_register_mcp(int row) {
 void XoSkillDialog::perform_remove_mcp(int row) {
     const Row &r = rows_[row];
     const skills::Scope sc = scope();
+    if (skills::mcp_scope_requires_global(*r.agent, sc)) {
+        show_error("MCP registration is machine-wide; switch to Global scope.");
+        return;
+    }
     try {
         const auto m = mcp_config::unregister_server(context(), *r.agent, sc);
         if (m.status == mcp_config::Status::NotRegistered)
@@ -1364,7 +1387,9 @@ void XoSkillDialog::perform_remove(int row) {
         skills::remove(ctx, *r.agent, sc);
         std::string msg = "Removed the skill for " + std::string(r.agent->name) + ".";
         if (was_mcp && r.agent->mcp_mode == skills::McpMode::Automatic) {
-            if (mcp_config::shares_config_with_other_installed_mcp(ctx, *r.agent, sc)) {
+            if (skills::mcp_scope_requires_global(*r.agent, sc)) {
+                msg += " Left the machine-wide MCP entry unchanged; remove it with Global scope.";
+            } else if (mcp_config::shares_config_with_other_installed_mcp(ctx, *r.agent, sc)) {
                 msg += " Kept shared MCP server entry for another installed MCP agent.";
             } else {
                 const auto m = mcp_config::unregister_server(ctx, *r.agent, sc);

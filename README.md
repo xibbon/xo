@@ -110,9 +110,10 @@ gated behind `xo_execute`.
 
    Or open **Project > Tools > Install AI Agent Skills...** in Godot and click
    **Install**. For automatic-MCP agents (`claude`, `codex`, `gemini`, `cursor`,
-   `qwen`, `opencode`, `pi`, `dsh`), `xo` surgically adds `"godot-xo"` to the
-   agent's MCP config file while preserving comments, sibling servers, and
-   custom entries. Pass `--no-mcp-config` to install only the skill files, or run
+   `qwen`, `opencode`, `pi`), `xo` adds `"godot-xo"` to the agent's MCP config
+   file while preserving comments, sibling servers, and custom entries. `dsh`
+   is automatic only at global scope (its MCP configuration is machine-wide).
+   Pass `--no-mcp-config` to install only the skill files, or run
    `xo skill mcp-setup --agent <id|other>` to print the copyable CLI command and
    JSON/TOML/YAML snippet for manual or other MCP clients.
 
@@ -169,7 +170,8 @@ gated behind `xo_execute`.
 
    - **DeepSeek Harness** (`$DSH_HOME/cordis.patch.yml`, whose default is
      `~/.dsh/cordis.patch.yml`): the home patch layer applies to every DSH
-     profile. Restart DSH after adding the row.
+     profile. Restart DSH after adding the row unless hot reload is enabled;
+     `dsh-hmr` watches the profile and home patch files.
 
      ```yaml
      - insert:
@@ -185,12 +187,13 @@ gated behind `xo_execute`.
 
      Use `xo` on `PATH` or a machine-local absolute path: a project-relative
      `addons/xo/cli/<platform>/xo` path is not usable from a machine-wide
-     profile. `xo skill install --agent dsh` writes this row for you. DSH discovers
-     project skills at `<git-root>/.dsh/skills` and user skills at
-     `$DSH_HOME/skills`; when the Godot project is below the Git repository
-     root, use `--scope global` so the skill lands in the user root. Do not
-     also add a `godot-xo` server through DSH Settings: two servers with the
-     same name cannot both load.
+     profile. `xo skill install --agent dsh --scope global` writes this row; a
+     project-scope install only adds the skill, because DSH has no project MCP
+     config. DSH reads project skills from `<git-root>/.dsh/skills`, while xo
+     installs them into `<godot-project>/.dsh/skills`; when the Godot project
+     is below the Git root, `xo skill list` says so and `--scope global` is the
+     reliable choice. Do not also add a `godot-xo` server through DSH Settings:
+     two servers with the same name cannot both load.
 
    - **ACP clients** (Zed, JetBrains, etc.): pass `xo` with
      `["mcp", "--app", "<instance-name>"]` in `session/new.mcpServers`.
@@ -273,7 +276,7 @@ xo skill install --agent claude --interface cli        # CLI-only skill (does no
 xo skill install --agent claude --no-mcp-config        # MCP skill without modifying .mcp.json
 xo skill install --agent all --scope global            # installs globally and registers each automatic agent's global MCP config
 xo skill install --agent dsh --scope global            # $DSH_HOME/skills + injects the server into $DSH_HOME/cordis.patch.yml
-xo skill mcp-setup --agent dsh                         # prints the DSH patch path and YAML snippet
+xo skill mcp-setup --agent dsh --scope global          # prints the DSH patch path and YAML snippet
 xo skill mcp-setup --agent copilot                     # prints config path, CLI command, and snippet
 xo skill mcp-remove --agent claude                     # removes managed godot-xo MCP entry without removing the skill
 xo skill remove --agent codex                          # removes skill and managed MCP entry (--no-mcp-config keeps MCP config)
@@ -282,17 +285,17 @@ xo skill remove --agent codex                          # removes skill and manag
 > **Default change note:** Fresh `xo skill install` calls without `--interface`
 > now default to **`mcp`** and automatically register `"godot-xo"` in
 > automatic-MCP agents' config files (project config by default, or each
-> agent's global config when `--scope global` is passed; DSH always uses its
-> machine-wide home patch). Updating an
+> agent's global config when `--scope global` is passed; DSH registers MCP only
+> at global scope, in its machine-wide home patch). Updating an
 > already-installed skill without `--interface` preserves its installed `cli`
 > or `mcp` interface. Pass `--interface cli` for shell-only installs or
 > `--no-mcp-config` to leave MCP config files untouched.
 
 Agents: `claude`, `codex`, `gemini`, `copilot` (manual probeable MCP), `pi`,
 `cursor` (project only), `qwen`, `cline` (manual MCP), `opencode`, `hermes`
-(manual probeable global MCP), `dsh` (automatic MCP in the machine-wide DSH
-patch layer). `--agent all` leaves out only an agent that has no folder for
-the scope. Global installs respect standard agent/XDG config override
+(manual probeable global MCP), `dsh` (automatic MCP at global scope, in the
+machine-wide DSH patch layer). `--agent all` leaves out only an agent that
+has no folder for the scope. Global installs respect standard agent/XDG config override
 variables (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`,
 `OPENCODE_CONFIG`, `OPENCODE_CONFIG_DIR`, `HERMES_HOME`, `COPILOT_HOME`,
 `PI_CODING_AGENT_DIR`, `DSH_HOME`). Automatic MCP registration targets agents
